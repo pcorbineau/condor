@@ -23,8 +23,8 @@ class FetchContentTest(unittest.TestCase):
                                 "-B", str(build), *gen, "-DCMAKE_C_COMPILER=clang",
                                 "-DCONDOR_ENABLE=ON", f"-DFETCHCONTENT_SOURCE_DIR_CONDOR={ROOT}"],
                                capture_output=True, text=True)
-            if c.returncode != 0 and "does not support MC/DC" in c.stderr:
-                self.skipTest("clang without MC/DC support")
+            if c.returncode != 0 and "[condor]" in c.stderr:
+                self.skipTest("clang can't produce MC/DC here (missing or too old)")
             self.assertEqual(c.returncode, 0, c.stderr)
             subprocess.run(["cmake", "--build", str(build), "--target", "condor-check"],
                            capture_output=True, text=True, env=dict(os.environ, NO_COLOR="1"))
