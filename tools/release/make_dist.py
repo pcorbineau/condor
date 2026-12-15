@@ -13,7 +13,7 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-INCLUDE = ["CMakeLists.txt", "cmake", "src/condor", "pyproject.toml", "LICENSE", "README.md"]
+INCLUDE = ["CMakeLists.txt", "cmake", "src/condor", "pyproject.toml", "LICENSE", "README.md", "CHANGELOG.md"]
 SKIP = re.compile(r"(__pycache__|\.pyc$)")
 
 
