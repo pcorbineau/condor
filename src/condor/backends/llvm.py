@@ -62,6 +62,7 @@ def collect(m, diags, attribution: bool = True):
         groups = [(None, all_raw)]
 
     table = DecisionTable(m)
+    stats = {"files": 0, "files_with_mcdc": 0, "records": 0}
     for test, raws in groups:
         prof = out_dir / f"{_safe(test or 'all')}.profdata"
         if raws:
@@ -82,26 +83,32 @@ def collect(m, diags, attribution: bool = True):
             diags.error(dg.TOOL_FAILED, f"llvm-cov export failed: {p.stderr.strip()}",
                         hint="Make sure llvm-cov matches the compiler version.")
             continue
-        _parse_export(json.loads(p.stdout), table, test, diags)
+        _parse_export(json.loads(p.stdout), table, test, stats)
 
     decisions = table.decisions()
     if objects and not decisions and not diags.has_errors:
-        diags.warning(dg.NO_MCDC_DATA,
-                      "Coverage data has no MC/DC decisions (no decision with 2+ conditions, "
-                      "or code not compiled with -fcoverage-mcdc).",
-                      hint="Check that condor_instrument() is applied to the library under test.")
+        seen = (f"llvm-cov exported {stats['files']} file(s), {stats['files_with_mcdc']} with "
+                f"MC/DC records ({stats['records']} record(s))")
+        skipped = table.skipped_summary()
+        diags.error(dg.NO_MCDC_DATA,
+                    f"No MC/DC decision found: {seen}"
+                    + (f"; skipped: {skipped}." if skipped else "."),
+                    hint="Check that condor_instrument() is applied to the library under test "
+                         "and that it has decisions with 2+ conditions.")
     return decisions
 
 
-def _parse_export(data, table: DecisionTable, test, diags):
+def _parse_export(data, table: DecisionTable, test, stats):
     for unit in data.get("data", []):
         for f in unit.get("files", []):
+            stats["files"] += 1
+            records = f.get("mcdc_records")
+            if records:
+                stats["files_with_mcdc"] += 1
+                stats["records"] += len(records)
             filename = f.get("filename", "")
             rel = table.rel(filename)
-            if rel is None:
-                continue
-            records = f.get("mcdc_records")
-            if records is None:
+            if rel is None or records is None:
                 continue
             branches = [b for b in f.get("branches", []) if len(b) >= 9]
             for rec in records:

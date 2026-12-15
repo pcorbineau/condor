@@ -31,19 +31,33 @@ class DecisionTable:
         self.m = manifest
         self.items: dict = {}
         self.scopes = [sources.normalize(p) for p in getattr(manifest, "scopes", [])]
+        # Why files were skipped, reported when no decision is found.
+        self.skipped = {"outside source dir": set(), "build dir": set(),
+                        "excluded": set(), "not in an instrumented target": set()}
 
     def rel(self, filename: str) -> str | None:
         rel = sources.relative_to(filename, self.m.source_dir)
+        reason = None
         if rel is None:
-            return None
-        if sources.relative_to(filename, self.m.binary_dir) is not None:
-            return None
-        for pat in self.m.exclude:
-            if fnmatch.fnmatch(rel, pat):
-                return None
-        if self.scopes and not self._in_scope(filename):
+            reason = "outside source dir"
+        elif sources.relative_to(filename, self.m.binary_dir) is not None:
+            reason = "build dir"
+        elif any(fnmatch.fnmatch(rel, pat) for pat in self.m.exclude):
+            reason = "excluded"
+        elif self.scopes and not self._in_scope(filename):
+            reason = "not in an instrumented target"
+        if reason:
+            self.skipped[reason].add(filename)
             return None
         return rel
+
+    def skipped_summary(self) -> str:
+        parts = []
+        for reason, files in self.skipped.items():
+            if files:
+                sample = sorted(files)[0]
+                parts.append(f"{len(files)} {reason} (e.g. {sample})")
+        return "; ".join(parts)
 
     def _in_scope(self, filename: str) -> bool:
         f = sources.normalize(filename)

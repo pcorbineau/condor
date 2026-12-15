@@ -11,10 +11,6 @@ Reports come as terminal output, HTML, or JSON (for CI and AI agents).
   <img alt="Condor terminal output listing the missing MC/DC test cases" src="docs/assets/hero-terminal-light.png" width="760">
 </picture>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-html-dark.png">
-  <img alt="Condor HTML report with the decision graph and the tests to add" src="docs/assets/hero-html-light.png">
-</picture>
 
 ## Quick start
 
