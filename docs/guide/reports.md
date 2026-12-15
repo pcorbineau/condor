@@ -12,7 +12,7 @@
 - **Without color** (`--no-color`, `NO_COLOR`, or output that isn't a terminal), a caret line under the source marks each condition: `^` for covered, `x` for missing.
 - Diagnostics appear in a banner at the top as `[error] CODE: message`, followed by a `hint:`.
 - By default, only `partial` and `not_reached` decisions are listed. Use `--all` to list every decision.
-- With GCC, there are no `#k` rows (the footer says `tested inputs unknown (GCC)`), and the hints are less specific. See [Platforms](platforms.md).
+- With GCC or Clang 18–21, there are no `#k` rows and the hints are less specific. The footer says `tested inputs unknown (GCC)` or `tested inputs not recorded by this compiler (needs Clang >= 22)`. See [Platforms](platforms.md).
 
 ## HTML
 

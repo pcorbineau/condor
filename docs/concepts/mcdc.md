@@ -58,3 +58,19 @@ Some conditions can never change the outcome on their own:
 
 Condor leaves these out of the percentage and lists each one with the reason (shown dimmed in the terminal and in the `infeasible[]` list in JSON).
 They often point to code that can be simplified.
+
+## What is measured
+
+Condor reports every source file of the instrumented targets, including files that no test reaches.
+Those files are listed at 0%, with their decisions marked `not_reached`:
+
+--8<-- "snippets/terminal/untested-files.html"
+
+Code in headers is measured too: templates, inline and `constexpr` functions, class methods defined in the header, and lambdas.
+
+- **Templates**: a template instantiated for several types is reported as **one** decision, and the tested inputs from all instantiations are combined.
+  A template that's never instantiated generates no code, so it doesn't appear in the report.
+- **`constexpr`**: only evaluations at run time count. Compile-time uses, such as `static_assert` and constant expressions, aren't coverage.
+- **Macros**: the decision is reported at the macro definition, and all expansions of the macro are merged into that one decision. This is a current limitation.
+- **Headers**: header code is only measured when the code that includes it is instrumented. Use an INTERFACE library or
+  `condor_instrument(<lib> CONSUMERS)`. See [`condor_instrument`](../guide/cmake.md#condor_instrument).

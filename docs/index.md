@@ -55,7 +55,7 @@ cmake --build build --target condor
 
     ---
 
-    Clang/clang-cl ≥ 18 for exact suggestions. GCC ≥ 14 is also supported.
+    Clang ≥ 22 for exact suggestions. Clang 18–21 and GCC ≥ 14 are also supported.
 
 -   :material-monitor:{ .lg } **Linux, macOS, Windows**
 

@@ -1,0 +1,47 @@
+$ cmake --build build --target condor
+[1mcondor - MC/DC report (Clang 22.1.2)[0m
+
+[1msrc/unused1.cpp:2:47[0m  [31mnot reached[0m  0/3 conditions
+  [2m    2 |[0m bool unused1(bool a, bool b, bool c) { return [1m[31ma[0m[0m || ([1m[31mb[0m[0m && [1m[31mc[0m[0m); }
+          [31mC1 a[0m   [31mC2 b[0m   [31mC3 c[0m
+
+[2m          C1  C2  C3  outcome[0m
+    [31m+ C1[0m  [1m[31mF[0m[0m   [35mF[0m   [2m-[0m   false    [2mpairs with T - -[0m
+    [31m+ C2[0m  [35mF[0m   [1m[31mT[0m[0m   [36mT[0m   true     [2mpairs with + C1[0m
+    [31m+ C3[0m  [35mF[0m   [36mT[0m   [1m[31mF[0m[0m   false    [2mpairs with + C2[0m
+[2m    0 tested, MC/DC needs at least 4[0m
+
+[1msrc/unused2.cpp:2:34[0m  [31mnot reached[0m  0/2 conditions
+  [2m    2 |[0m bool unused2(int x, int y) { if ([1m[31mx > 0[0m[0m && [1m[31my > 0[0m[0m) return true; return x < -5 || y < -5; }
+          [31mC1 x > 0[0m   [31mC2 y > 0[0m
+
+[2m          C1  C2  outcome[0m
+    [31m+ C1[0m  [1m[31mT[0m[0m   [36mT[0m   true     [2mpairs with F -[0m
+    [31m+ C2[0m  [36mT[0m   [1m[31mF[0m[0m   false    [2mpairs with + C1[0m
+[2m    0 tested, MC/DC needs at least 3[0m
+
+[1msrc/unused2.cpp:2:70[0m  [31mnot reached[0m  0/2 conditions
+  [2m    2 |[0m bool unused2(int x, int y) { if (x > 0 && y > 0) return true; return [1m[31mx < -5[0m[0m || [1m[31my < -5[0m[0m; }
+          [31mC1 x < -5[0m   [31mC2 y < -5[0m
+
+[2m          C1  C2  outcome[0m
+    [31m+ C1[0m  [1m[31mF[0m[0m   [35mF[0m   false    [2mpairs with T -[0m
+    [31m+ C2[0m  [35mF[0m   [1m[31mT[0m[0m   true     [2mpairs with + C1[0m
+[2m    0 tested, MC/DC needs at least 3[0m
+
+[1msrc/used.cpp:2:36[0m  [33mpartial[0m  0/2 conditions
+  [2m    2 |[0m bool used(bool a, bool b) { return [1m[31ma[0m[0m && [1m[31mb[0m[0m; }
+          [31mC1 a[0m   [31mC2 b[0m
+
+[2m          C1  C2  outcome[0m
+    [2m#1  [0m  [36mT[0m   [36mT[0m   true     [2mtest_big[0m
+    [31m+ C1[0m  [1m[31mF[0m[0m   [2m-[0m   false    [2mpairs with #1[0m
+    [31m+ C2[0m  [36mT[0m   [1m[31mF[0m[0m   false    [2mpairs with #1[0m
+[2m    1 tested, MC/DC needs at least 3[0m
+
+[1mFile             Decisions  Conditions    MC/DC[0m
+src/unused1.cpp        0/1         0/3    0.00%
+src/unused2.cpp        0/2         0/4    0.00%
+src/used.cpp           0/1         0/2    0.00%
+[1mTOTAL                  0/4         0/9    0.00%[0m
+[31mFAIL: 0.00% (threshold 100%)[0m

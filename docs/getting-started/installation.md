@@ -1,12 +1,14 @@
 # Installation
 
+The documentation is online at <https://pcorbineau.github.io/condor/>.
+
 ## Requirements
 
 | Requirement | Version |
 |---|---|
 | CMake | ≥ 3.20 |
 | Python | ≥ 3.9 (standard library only) |
-| Compiler | Clang / clang-cl ≥ 18 (**recommended**) or GCC ≥ 14 |
+| Compiler | Clang / clang-cl ≥ 18 (≥ 22 **recommended**) or GCC ≥ 14 |
 | Coverage tools | `llvm-cov` + `llvm-profdata` matching your Clang, or `gcov` matching your GCC |
 
 Condor looks for the LLVM tools next to the compiler, then through `xcrun` on macOS, then on
