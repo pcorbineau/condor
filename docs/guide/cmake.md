@@ -73,12 +73,14 @@ condor_add_test(test_ringbuf)
 ```text
 include/ringbuf.hpp:16:13  partial  0/2 conditions
      16 |         if (full() && !overwrite_) {
-  Tested vectors (1, MC/DC needs at least 3):
-     #  full()  C2  -> result  tests
-     1  F       -   -> false   test_ringbuf
-  Missing:
-    • C1 `full()`: add test with full()=T, !overwrite_=T -> true  (pairs with existing test_ringbuf: full()=F, !overwrite_=- -> false)
-    • C2 `!overwrite_`: add test with full()=T, !overwrite_=F -> false  (pairs with suggested test: full()=T, !overwrite_=T -> true)
+        |             x         x
+          C1 full()   C2 !overwrite_
+
+          C1  C2  outcome
+    #1    F   -   false    test_ringbuf
+    + C1  T   T   true     pairs with #1
+    + C2  T   F   false    pairs with + C1
+    1 tested, MC/DC needs at least 3
 ```
 
 The full example is in `examples/header-only`.

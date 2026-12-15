@@ -5,29 +5,33 @@
 ```text
 condor - MC/DC report (Clang 22.1.2)
 
-src/auth.c:42:7  partial  1/3 conditions
-     42 |   if (a && (b || c))
-  Tested vectors (2, MC/DC needs at least 4):
-     #  a  b  c  -> result  tests
-     1  T  F  F  -> false   test_login
-     2  T  F  T  -> true    test_login
-  Reached by: test_login
-  Missing:
-    • C1 `a`: add test with a=F, b=-, c=- -> false  (pairs with existing test_login: a=T, b=F, c=T -> true)
-    • C2 `b`: add test with a=T, b=T, c=- -> true  (pairs with existing test_login: a=T, b=F, c=F -> false)
+src/overheat.cpp:7:12  partial  1/3 conditions
+      7 |     return temperature_c > 70 || (temperature_c > 90 && fan_broken);
+        |            ^                      x                     x
+          C1 temperature_c > 70   C2 temperature_c > 90   C3 fan_broken
 
-File        Decisions  Conditions    MC/DC
-src/auth.c        0/1         1/3   33.33%
-TOTAL             0/1         1/3   33.33%
+          C1  C2  C3  outcome
+    #1    F   F   -   false    test_overheat
+    #2    T   -   -   true     test_overheat
+    + C2  F   T   T   true     pairs with #1
+    + C3  F   T   F   false    pairs with + C2
+    2 tested, MC/DC needs at least 4
+
+File              Decisions  Conditions    MC/DC
+src/overheat.cpp        0/1         1/3   33.33%
+TOTAL                   0/1         1/3   33.33%
 FAIL: 33.33% (threshold 100%)
 ```
 
-- Covered conditions are shown in **green**, missing ones in **red**, and infeasible ones dimmed.
-- Column headers in the vector table show the condition text when it's 10 characters or shorter. Otherwise they show the id (`C2`, ...).
-- Without color (`--no-color`, `NO_COLOR`, or a non-terminal output), a caret line under the source marks each condition: `^` for covered and `x` for missing.
+- **Legend**: the line under the source lists the conditions, colored green when covered, red when missing, and dimmed when infeasible.
+- **`#k` rows**: inputs that were tested, with the tests that ran them.
+- **`+ Cx` rows**: tests to add, labeled with the condition each one covers. With color, the target cell is bold red. `pairs with #1` / `pairs with + C2`
+  names the other half of the pair. When one suggested test covers several conditions, it's labeled `+ C2, C3` and its pairs are listed as `C2 ↔ #1, C3 ↔ #2`.
+- **Values**: `T` is shown in cyan, `F` in magenta, and `-` (not evaluated) dimmed.
+- **Without color** (`--no-color`, `NO_COLOR`, or output that isn't a terminal), a caret line under the source marks each condition: `^` for covered, `x` for missing.
 - Diagnostics appear in a banner at the top as `[error] CODE: message`, followed by a `hint:`.
 - By default, only `partial` and `not_reached` decisions are listed. Use `--all` to list every decision.
-- With GCC, there are no tested vectors or "Reached by" lines, and the hints are less specific. See [Platforms](platforms.md).
+- With GCC, there are no `#k` rows (the footer says `tested inputs unknown (GCC)`), and the hints are less specific. See [Platforms](platforms.md).
 
 ## HTML
 
@@ -54,6 +58,8 @@ It follows the system's light or dark theme.
 The full source, with decisions highlighted and conditions underlined in their status color. Each decision opens a card with these sections:
 
 ![HTML file page](../assets/html-file.png)
+
+You can [open a live example report](../demo/report/files/src_overheat.cpp.html) from the overheat example.
 
 **Decision graph**: a binary decision diagram of the expression. Condor draws it only when it could parse the expression.
 

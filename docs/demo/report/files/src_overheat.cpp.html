@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>condor · src/overheat.cpp</title>
+<link rel="stylesheet" href="../report.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html">condor <span>MC/DC report</span></a>
+  <span class="meta">Clang 22.1.2</span>
+</header>
+<main>
+<nav class="crumbs"><a href="../index.html">Overview</a> / <span>src/overheat.cpp</span></nav>
+<h1 class="path">src/overheat.cpp</h1>
+<section class="stats">
+  <div class="stat fail"><span class="label">MC/DC</span><span class="value">33.3%</span><span class="sub">fail · threshold 100%</span></div>
+  <div class="stat"><span class="label">Conditions</span><span class="value">1 / 3</span><span class="sub">independently shown</span></div>
+  <div class="stat"><span class="label">Decisions</span><span class="value">0 / 1</span><span class="sub">fully covered</span></div>
+  <div class="stat"><span class="label">Missing</span><span class="value">2</span><span class="sub">condition(s) to cover</span></div>
+</section>
+<section class="code card">
+<div class="line " id="L1"><a class="ln" href="#L1">1</a><pre>#include &quot;overheat.hpp&quot;</pre></div>
+<div class="line " id="L2"><a class="ln" href="#L2">2</a><pre></pre></div>
+<div class="line " id="L3"><a class="ln" href="#L3">3</a><pre>namespace motor {</pre></div>
+<div class="line " id="L4"><a class="ln" href="#L4">4</a><pre></pre></div>
+<div class="line " id="L5"><a class="ln" href="#L5">5</a><pre>bool overheat_alarm(int temperature_c, bool fan_broken)</pre></div>
+<div class="line " id="L6"><a class="ln" href="#L6">6</a><pre>{</pre></div>
+<div class="line partial" id="L7"><a class="ln" href="#L7">7</a><pre>    return <span class="cond ok" title="C1: temperature_c &gt; 70">temperature_c &gt; 70</span> || (<span class="cond miss" title="C2: temperature_c &gt; 90">temperature_c &gt; 90</span> &amp;&amp; <span class="cond miss" title="C3: fan_broken">fan_broken</span>);</pre></div>
+<details class="decision partial" open>
+<summary><span class="badge partial">partial</span><code>temperature_c &gt; 70 || (temperature_c &gt; 90 &amp;&amp; fan_broken)</code><span class="ratio">1 / 3 conditions</span></summary>
+<div class="body">
+<h4>Decision graph <span class="muted">solid: taken by a test · dashed: never taken</span></h4>
+<div class="graph"><svg class="bdd" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 675 189.0" width="675" height="189.0" role="img" aria-label="Decision graph">
+<defs>
+  <marker id="arrow-taken" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head taken"/></marker>
+  <marker id="arrow-missed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head missed"/></marker>
+  <marker id="arrow-unknown" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head unknown"/></marker>
+</defs>
+<path class="edge taken" d="M144,70 C144,0 633,0 633,66" marker-end="url(#arrow-taken)"><title>C1 = T → outcome true (taken)</title></path><text class="edge-label taken" x="148" y="64">T</text>
+<path class="edge taken" d="M144,114 C144,148 270,148 270,114" marker-end="url(#arrow-taken)"><title>C1 = F → C2 (taken)</title></path><text class="edge-label taken" x="148" y="128">F</text>
+<path class="edge missed" d="M333,70 C333,36 459,36 459,70" marker-end="url(#arrow-missed)"><title>C2 = T → C3 (missed)</title></path><text class="edge-label missed" x="337" y="64">T</text>
+<path class="edge taken" d="M333,114 C333,166 633,166 633,118" marker-end="url(#arrow-taken)"><title>C2 = F → outcome false (taken)</title></path><text class="edge-label taken" x="337" y="128">F</text>
+<path class="edge missed" d="M522,70 C522,36 633,36 633,66" marker-end="url(#arrow-missed)"><title>C3 = T → outcome true (missed)</title></path><text class="edge-label missed" x="526" y="64">T</text>
+<path class="edge missed" d="M522,114 C522,148 633,148 633,118" marker-end="url(#arrow-missed)"><title>C3 = F → outcome false (missed)</title></path><text class="edge-label missed" x="526" y="128">F</text>
+<path class="edge taken" d="M10,92 L32,92" marker-end="url(#arrow-taken)"><title>entry</title></path><text class="edge-label taken" x="10" y="86.5"></text>
+<g class="node ok"><title>C1: temperature_c &gt; 70</title><rect x="34" y="70.5" width="157" height="44" rx="8"/><text class="cid" x="112.5" y="87.5">C1</text><text class="ctext" x="112.5" y="104.5">temperature_c &gt; 70</text></g>
+<g class="node miss"><title>C2: temperature_c &gt; 90</title><rect x="223" y="70.5" width="157" height="44" rx="8"/><text class="cid" x="301.5" y="87.5">C2</text><text class="ctext" x="301.5" y="104.5">temperature_c &gt; 90</text></g>
+<g class="node miss"><title>C3: fan_broken</title><rect x="412" y="70.5" width="157" height="44" rx="8"/><text class="cid" x="490.5" y="87.5">C3</text><text class="ctext" x="490.5" y="104.5">fan_broken</text></g>
+<g class="terminal t"><rect x="601" y="66.5" width="64" height="24.0" rx="11"/><text x="633.0" y="82.5">true</text></g>
+<g class="terminal f"><rect x="601" y="94.5" width="64" height="24.0" rx="11"/><text x="633.0" y="110.5">false</text></g>
+</svg></div><h4>Tested inputs <span class="muted">2 of at least 4 needed</span></h4>
+<table class="tv">
+<thead><tr><th>#</th><th class="ok"><span class="cid">C1</span><code>temperature_c &gt; 70</code></th><th class="miss"><span class="cid">C2</span><code>temperature_c &gt; 90</code></th><th class="miss"><span class="cid">C3</span><code>fan_broken</code></th><th>Outcome</th><th class="left">Tests</th></tr></thead>
+<tbody>
+<tr><td class="idx">#1</td><td class=""><span class="v v-f">F</span></td><td class=""><span class="v v-f">F</span></td><td class=""><span class="v v-x">-</span></td><td><span class="out out-f">false</span></td><td class="left muted">test_overheat</td></tr><tr><td class="idx">#2</td><td class=""><span class="v v-t">T</span></td><td class=""><span class="v v-x">-</span></td><td class=""><span class="v v-x">-</span></td><td><span class="out out-t">true</span></td><td class="left muted">test_overheat</td></tr>
+</tbody>
+</table><h4>Tests to add</h4>
+<table class="tv missing">
+<thead><tr><th>Covers</th><th class="ok"><span class="cid">C1</span><code>temperature_c &gt; 70</code></th><th class="miss"><span class="cid">C2</span><code>temperature_c &gt; 90</code></th><th class="miss"><span class="cid">C3</span><code>fan_broken</code></th><th>Outcome</th><th class="left">Pairs with</th></tr></thead>
+<tbody>
+<tr><td class="idx"><span class="add">+</span> C2</td><td class=""><span class="v v-f">F</span></td><td class="target"><span class="v v-t">T</span></td><td class=""><span class="v v-t">T</span></td><td><span class="out out-t">true</span></td><td class="left">C2 ↔ #1</td></tr><tr><td class="idx"><span class="add">+</span> C3</td><td class=""><span class="v v-f">F</span></td><td class=""><span class="v v-t">T</span></td><td class="target"><span class="v v-f">F</span></td><td><span class="out out-f">false</span></td><td class="left">C3 ↔ + C2</td></tr>
+</tbody>
+</table><p class="muted small">Reached by: test_overheat</p>
+</div>
+</details>
+<div class="line " id="L8"><a class="ln" href="#L8">8</a><pre>}</pre></div>
+<div class="line " id="L9"><a class="ln" href="#L9">9</a><pre></pre></div>
+<div class="line " id="L10"><a class="ln" href="#L10">10</a><pre>} // namespace motor</pre></div>
+</section>
+</main>
+</body>
+</html>

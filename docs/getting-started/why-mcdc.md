@@ -62,14 +62,14 @@ Condor's output:
 src/overheat.cpp:7:12  partial  1/3 conditions
       7 |     return temperature_c > 70 || (temperature_c > 90 && fan_broken);
         |            ^                      x                     x
-  Tested vectors (2, MC/DC needs at least 4):
-     #  C1  C2  fan_broken  -> result  tests
-     1  F   F   -           -> false   test_overheat
-     2  T   -   -           -> true    test_overheat
-  Reached by: test_overheat
-  Missing:
-    • C2 `temperature_c > 90`: add test with temperature_c > 70=F, temperature_c > 90=T, fan_broken=T -> true  (pairs with existing test_overheat: temperature_c > 70=F, temperature_c > 90=F, fan_broken=- -> false)
-    • C3 `fan_broken`: add test with temperature_c > 70=F, temperature_c > 90=T, fan_broken=F -> false  (pairs with suggested test: temperature_c > 70=F, temperature_c > 90=T, fan_broken=T -> true)
+          C1 temperature_c > 70   C2 temperature_c > 90   C3 fan_broken
+
+          C1  C2  C3  outcome
+    #1    F   F   -   false    test_overheat
+    #2    T   -   -   true     test_overheat
+    + C2  F   T   T   true     pairs with #1
+    + C3  F   T   F   false    pairs with + C2
+    2 tested, MC/DC needs at least 4
 
 File              Decisions  Conditions    MC/DC
 src/overheat.cpp        0/1         1/3   33.33%
@@ -80,6 +80,8 @@ FAIL: 33.33% (threshold 100%)
 In the HTML report, the dashed red arcs from C2 and C3 are branches that no test ever took:
 
 ![Decision graph before](../assets/overheat-before.png)
+
+[Open this report](../demo/report/files/src_overheat.cpp.html){ .md-button }
 
 ## Step 2: The suggested test is impossible
 
@@ -132,13 +134,17 @@ test cases: 4 | 3 passed | 1 failed
 src/overheat.cpp:7:12  covered  3/3 conditions
       7 |     return temperature_c > 90 || (temperature_c > 70 && fan_broken);
         |            ^                      ^                     ^
-  Tested vectors (4, MC/DC needs at least 4):
-     #  C1  C2  fan_broken  -> result  tests
-     1  F   F   -           -> false   test_overheat
-     2  F   T   F           -> false   test_overheat
-     3  F   T   T           -> true    test_overheat
-     4  T   -   -           -> true    test_overheat
+          C1 temperature_c > 90   C2 temperature_c > 70   C3 fan_broken
 
+         C1  C2  C3  outcome
+    #1   F   F   -   false    test_overheat
+    #2   F   T   F   false    test_overheat
+    #3   F   T   T   true     test_overheat
+    #4   T   -   -   true     test_overheat
+    4 tested, MC/DC needs at least 4
+
+File              Decisions  Conditions    MC/DC
+src/overheat.cpp        1/1         3/3  100.00%
 TOTAL                   1/1         3/3  100.00%
 PASS: 100.00% >= 100%
 ```

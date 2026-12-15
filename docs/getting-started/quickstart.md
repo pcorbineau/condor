@@ -16,15 +16,29 @@ condor - MC/DC report (Clang 22.1.2)
 
 src/access.c:5:9  partial  1/4 conditions
       5 |     if (!u->locked && (u->is_admin || (u->is_owner && u->has_share))) {
-  Tested vectors (2, MC/DC needs at least 5):
-     #  !u->locked  C2  C3  C4  -> result  tests
-     1  T           F   F   -   -> false   test_access
-     2  T           T   -   -   -> true    test_access
-  Reached by: test_access
-  Missing:
-    • C1 `!u->locked`: add test with !u->locked=F, u->is_admin=-, u->is_owner=-, u->has_share=- -> false  (pairs with existing test_access: !u->locked=T, u->is_admin=T, u->is_owner=-, u->has_share=- -> true)
-    • C3 `u->is_owner`: add test with !u->locked=T, u->is_admin=F, u->is_owner=T, u->has_share=T -> true  (pairs with existing test_access: !u->locked=T, u->is_admin=F, u->is_owner=F, u->has_share=- -> false)
-    • C4 `u->has_share`: add test with !u->locked=T, u->is_admin=F, u->is_owner=T, u->has_share=F -> false  (pairs with suggested test: !u->locked=T, u->is_admin=F, u->is_owner=T, u->has_share=T -> true)
+        |         x              ^               x              x
+          C1 !u->locked   C2 u->is_admin   C3 u->is_owner   C4 u->has_share
+
+          C1  C2  C3  C4  outcome
+    #1    T   F   F   -   false    test_access
+    #2    T   T   -   -   true     test_access
+    + C1  F   -   -   -   false    pairs with #2
+    + C3  T   F   T   T   true     pairs with #1
+    + C4  T   F   T   F   false    pairs with + C3
+    2 tested, MC/DC needs at least 5
+
+src/access.c:13:12  partial  1/4 conditions
+     13 |     return length >= 12 || (length >= 8 && has_digit && has_symbol);
+        |            ^                x              x            x
+          C1 length >= 12   C2 length >= 8   C3 has_digit   C4 has_symbol
+
+          C1  C2  C3  C4  outcome
+    #1    F   F   -   -   false    test_access
+    #2    T   -   -   -   true     test_access
+    + C2  F   T   T   T   true     pairs with #1
+    + C3  F   T   F   -   false    pairs with + C2
+    + C4  F   T   T   F   false    pairs with + C2
+    2 tested, MC/DC needs at least 5
 
 File          Decisions  Conditions    MC/DC
 src/access.c        0/2         2/8   25.00%
@@ -34,14 +48,15 @@ FAIL: 25.00% (threshold 100%)
 
 How to read it:
 
-- `-` means the condition wasn't evaluated, because of short-circuiting. Its value doesn't matter.
-- Column headers show the condition text when it's 10 characters or shorter. Otherwise they show the condition's id (`C2`, ...).
-- Each **Missing** line gives the test to write: the inputs and the expected result. It also names the existing test (or another
-  suggested test) that the new one pairs with to show the condition matters.
+- The legend under the source line names each condition: `C1`, `C2`, ...
+- `#1`, `#2` rows are the inputs your tests already used, followed by the tests that ran them.
+- `+ C3` rows are the **tests to add**: the inputs to use and the expected outcome. Each also names the row it pairs with
+  (`pairs with #1`, or another suggested test such as `pairs with + C3`) to show that the condition matters.
+- `-` means the condition isn't evaluated because of short-circuiting, so its value doesn't matter.
 
 ## 2. Close the gaps (red → green)
 
-Add the three suggested tests to `main()` in `examples/demo/tests/test_access.c`:
+Add the three `+` rows of the first decision as tests to `main()` in `examples/demo/tests/test_access.c`:
 
 ```c
 /* C1: a locked user can't edit */

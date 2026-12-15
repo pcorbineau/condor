@@ -1,6 +1,6 @@
 # Platforms & compilers
 
-| Compiler | Supported | Tested vectors | Per-test attribution | Gap suggestions |
+| Compiler | Supported | Tested inputs | Per-test attribution | Gap suggestions |
 |---|---|---|---|---|
 | Clang ≥ 18 (Linux, macOS) | ✅ recommended | ✅ | ✅ | Exact |
 | clang-cl ≥ 18 (Windows) | ✅ recommended | ✅ | ✅ | Exact |
@@ -12,7 +12,7 @@
 
 GCC only reports whether each condition was shown to work independently, as a true and a false flag. It doesn't
 record which input combinations the tests used. As a result, the report has no truth table (`vectors_known: false`), no
-"Reached by" list, and less specific hints. For the best feedback, use Clang.
+list of tests per input, and less specific hints. For the best feedback, use Clang.
 
 ## Windows
 
