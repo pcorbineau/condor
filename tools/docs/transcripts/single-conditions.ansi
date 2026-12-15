@@ -1,0 +1,16 @@
+$ cmake --build build --target condor
+[1mcondor - MC/DC report (Clang 22.1.2)[0m
+
+[1msrc/fizzbuzz.cpp:10:9[0m  [33mpartial[0m  0/1 conditions
+  [2m   10 |[0m     if ([1m[31mn % 5 == 0[0m[0m) {
+          [31mC1 n % 5 == 0[0m
+
+[2m          C1  outcome[0m
+    [2m#1  [0m  [36mT[0m   true     [2mtest_fizzbuzz[0m
+    [31m+ C1[0m  [1m[31mF[0m[0m   false    [2mpairs with #1[0m
+[2m    1 tested, MC/DC needs at least 2[0m
+
+[1mFile              Decisions  Conditions    MC/DC[0m
+src/fizzbuzz.cpp        2/3         3/4   75.00%
+[1mTOTAL                   2/3         3/4   75.00%[0m
+[31mFAIL: 75.00% (threshold 100%)[0m

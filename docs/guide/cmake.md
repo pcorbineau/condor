@@ -28,6 +28,7 @@ condor_setup(
   [COMPILER auto|clang|gcc]       # default auto
   [EXCLUDE "third_party/*" ...]   # globs on paths relative to the source dir
   [REPORTS terminal json html]    # formats written by condor-report (default terminal)
+  [DECISIONS multi|all]           # all: also measure single-condition decisions (default multi)
   [ON_UNSUPPORTED FATAL|WARN])    # default FATAL
 ```
 
@@ -73,6 +74,21 @@ condor_add_test(test_ringbuf)
 --8<-- "snippets/terminal/header-only.html"
 
 The full example is in `examples/header-only`.
+
+### Single-condition decisions
+
+By default only decisions with two or more conditions are measured. With `DECISIONS all`, a single
+condition such as `if (n % 5 == 0)` is measured too: it needs a test where it is true and one where it
+is false. This catches code that never runs, like the last `return` here, even when every `&&` and
+`||` decision is covered.
+
+```cmake
+condor_setup(THRESHOLD 100 DECISIONS all)
+```
+
+--8<-- "snippets/terminal/single-conditions.html"
+
+Branches expanded from macros are skipped. The full example is in `examples/single-conditions`.
 
 ## `condor_add_test`
 

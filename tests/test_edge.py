@@ -13,7 +13,7 @@ EDGE = Path(__file__).resolve().parent / "edge"
 COMPILERS = ["clang++", "g++"]
 
 
-def run_project(name, compiler, source=None):
+def run_project(name, compiler, source=None, defines=()):
     """Configure, build and run condor-check; return the JSON report or None
     when the compiler is missing or has no MC/DC support."""
     if not shutil.which("cmake") or not shutil.which(compiler):
@@ -22,7 +22,7 @@ def run_project(name, compiler, source=None):
     build = Path(tmp) / "build"
     gen = ["-G", "Ninja"] if shutil.which("ninja") else []
     c = subprocess.run(["cmake", "-S", str(source or EDGE / name), "-B", str(build), *gen,
-                        f"-DCMAKE_CXX_COMPILER={compiler}", "-DCONDOR_ENABLE=ON"],
+                        f"-DCMAKE_CXX_COMPILER={compiler}", "-DCONDOR_ENABLE=ON", *defines],
                        capture_output=True, text=True)
     if c.returncode != 0:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -40,10 +40,10 @@ def files(report):
 
 
 class EdgeCases(unittest.TestCase):
-    def each_compiler(self, name):
+    def each_compiler(self, name, defines=()):
         ran = False
         for compiler in COMPILERS:
-            report = run_project(name, compiler)
+            report = run_project(name, compiler, defines=defines)
             if report is None:
                 continue
             ran = True
@@ -104,6 +104,26 @@ class EdgeCases(unittest.TestCase):
             reached = {t for f in report["files"] for d in f["decisions"] for t in d["reached_by"]}
             # GCC has no per-test attribution at all.
             self.assertEqual(reached, {"test_big"} if report["backend"] == "clang" else set())
+
+    def test_single_conditions(self):
+        """DECISIONS all: 1-condition decisions are measured, so the never-false
+        `n % 5 == 0` is a gap even though the && decision is fully covered."""
+        for report in self.each_compiler("single-conditions"):
+            self.assertEqual(report["totals"]["decisions"], 3)
+            self.assertEqual(report["totals"]["conditions"], 4)
+            self.assertEqual(report["totals"]["conditions_covered"], 3)
+            self.assertFalse(report["passed"])
+            [gap] = report["files"][0]["decisions"]
+            self.assertEqual((gap["line"], gap["text"]), (10, "n % 5 == 0"))
+            self.assertEqual(gap["status"], "partial")
+            if report["backend"] == "clang":
+                self.assertEqual(gap["gaps"][0]["need"], {"C1": False})
+
+    def test_single_conditions_off_by_default(self):
+        """DECISIONS multi (default): only the && decision is reported."""
+        for report in self.each_compiler("single-conditions", ["-DCONDOR_DECISIONS=multi"]):
+            self.assertEqual(report["totals"]["conditions"], 2)
+            self.assertTrue(report["passed"])
 
 
 if __name__ == "__main__":

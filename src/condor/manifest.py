@@ -35,6 +35,8 @@ class Manifest:
     hint: str
     tools: dict
     threshold: float
+    # "multi": decisions with 2+ conditions; "all": single conditions too.
+    decisions: str
     exclude: list
     reports: list
     instrumented: list
@@ -85,6 +87,7 @@ def load_manifest(path: str | Path | None) -> Manifest:
         hint=sup.get("hint", ""),
         tools=data.get("tools", {}),
         threshold=float(data.get("threshold", 100)),
+        decisions=data.get("decisions", "multi"),
         exclude=list(data.get("exclude", [])),
         reports=list(data.get("reports", ["terminal"])),
         instrumented=list(data.get("instrumented", [])),

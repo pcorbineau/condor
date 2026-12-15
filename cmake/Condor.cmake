@@ -5,7 +5,7 @@
 #   include(Condor)                 # or find_package(Condor)
 #   condor_setup([THRESHOLD <pct>] [COMPILER auto|clang|gcc]
 #                [EXCLUDE <glob>...] [REPORTS terminal json html]
-#                [ON_UNSUPPORTED FATAL|WARN])
+#                [DECISIONS multi|all] [ON_UNSUPPORTED FATAL|WARN])
 #   condor_instrument(<target>... [CONSUMERS])   # INTERFACE (header-only) targets supported
 #   condor_add_test(<target> [NAME <name>] [ARGS <arg>...] [WORKING_DIRECTORY <dir>])
 #
@@ -165,7 +165,7 @@ endfunction()
 # --------------------------------------------------------------------------
 
 function(condor_setup)
-  cmake_parse_arguments(PARSE_ARGV 0 ARG "" "THRESHOLD;COMPILER;ON_UNSUPPORTED" "EXCLUDE;REPORTS")
+  cmake_parse_arguments(PARSE_ARGV 0 ARG "" "THRESHOLD;COMPILER;ON_UNSUPPORTED;DECISIONS" "EXCLUDE;REPORTS")
 
   if(NOT CONDOR_ENABLE)
     set_property(GLOBAL PROPERTY CONDOR_ACTIVE FALSE)
@@ -190,6 +190,12 @@ function(condor_setup)
   endif()
   if(NOT ARG_REPORTS)
     set(ARG_REPORTS terminal)
+  endif()
+  if(NOT ARG_DECISIONS)
+    set(ARG_DECISIONS multi)
+  endif()
+  if(NOT ARG_DECISIONS MATCHES "^(multi|all)$")
+    _condor_msg(FATAL_ERROR "condor_setup: DECISIONS must be multi or all, got '${ARG_DECISIONS}'.")
   endif()
 
   find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
@@ -325,6 +331,7 @@ function(condor_setup)
     set(J_SUPPORTED false)
   endif()
   set(J_THRESHOLD "${ARG_THRESHOLD}")
+  set(J_DECISIONS "${ARG_DECISIONS}")
   _condor_json_list(J_EXCLUDE ${ARG_EXCLUDE})
   _condor_json_list(J_REPORTS ${ARG_REPORTS})
   foreach(pair IN ITEMS
@@ -339,7 +346,7 @@ function(condor_setup)
     string(SUBSTRING "${pair}" ${bar} -1 value)
     _condor_json_escape(J_${key} "${value}")
   endforeach()
-  foreach(key IN ITEMS SUPPORTED THRESHOLD EXCLUDE REPORTS REASON HINT FAMILY LLVM_COV
+  foreach(key IN ITEMS SUPPORTED THRESHOLD DECISIONS EXCLUDE REPORTS REASON HINT FAMILY LLVM_COV
                        LLVM_PROFDATA GCOV CID CVER CPATH SRC BIN CDIR CTEST)
     set_property(GLOBAL PROPERTY CONDOR_J_${key} "${J_${key}}")
   endforeach()
@@ -496,7 +503,7 @@ function(_condor_write_manifest)
   get_property(tests GLOBAL PROPERTY CONDOR_TESTS)
   get_property(targets GLOBAL PROPERTY CONDOR_TEST_TARGETS)
   get_property(instr GLOBAL PROPERTY CONDOR_INSTRUMENTED)
-  foreach(key IN ITEMS SUPPORTED THRESHOLD EXCLUDE REPORTS REASON HINT FAMILY LLVM_COV
+  foreach(key IN ITEMS SUPPORTED THRESHOLD DECISIONS EXCLUDE REPORTS REASON HINT FAMILY LLVM_COV
                        LLVM_PROFDATA GCOV CID CVER CPATH SRC BIN CDIR CTEST)
     get_property(J_${key} GLOBAL PROPERTY CONDOR_J_${key})
   endforeach()

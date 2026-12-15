@@ -7,6 +7,7 @@ change the decision's outcome on its own. It's required by standards such as DO-
 
 Decision
 :   A boolean expression with two or more conditions that controls a branch, for example `a && (b || c)`.
+    With `DECISIONS all`, a single condition such as `if (a)` counts as a decision too.
 
 Condition
 :   A boolean sub-expression that contains no `&&` or `||` operator: `a`, `b`, `c`. Condor numbers them `C1`, `C2`, ...

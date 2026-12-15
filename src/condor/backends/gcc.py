@@ -53,11 +53,11 @@ def collect(m, diags, attribution: bool = True):
         for line in p.stdout.splitlines():
             line = line.strip()
             if line.startswith("{"):
-                _parse(json.loads(line), table)
+                _parse(json.loads(line), table, single=m.decisions == "all")
     return table.decisions()
 
 
-def _parse(doc, table: DecisionTable):
+def _parse(doc, table: DecisionTable, single=False):
     cwd = doc.get("current_working_directory", "")
     for f in doc.get("files", []):
         filename = f.get("file", "")
@@ -69,15 +69,15 @@ def _parse(doc, table: DecisionTable):
         for ln in f.get("lines", []):
             for k, c in enumerate(ln.get("conditions", []) or []):
                 n = int(c.get("count", 0)) // 2
-                if n < 2:
+                if n < (1 if single else 2):
                     continue
-                _add(table, filename, rel, ln, k, c, n)
+                _add(table, filename, rel, ln, k, c, n, single)
 
 
-def _add(table, filename, rel, ln, k, c, n):
+def _add(table, filename, rel, ln, k, c, n, single=False):
     line = int(ln["line_number"])
     text = sources.get_line(filename, line)
-    found = _guess_decision(text, n, k)
+    found = _guess_decision(text, n, k, single)
     if found:
         (start, end), atoms = found
         span = (line, start + 1, line, end + 1)
@@ -99,9 +99,10 @@ def _add(table, filename, rel, ln, k, c, n):
     d.gcc_missing = {"true": sorted(bad_t), "false": sorted(bad_f)}
 
 
-def _guess_decision(text: str, n: int, k: int = 0):
-    """Find the k-th boolean expression with 2+ atoms on the line; it must have
-    n atoms. Byte columns are approximated by char columns (fine for ASCII)."""
+def _guess_decision(text: str, n: int, k: int = 0, single: bool = False):
+    """Find the k-th boolean expression with 2+ atoms on the line (with single,
+    also 1-atom if/while conditions); it must have n atoms. Byte columns are
+    approximated by char columns (fine for ASCII)."""
     seen = 0
     for m in _KEYWORD_RE.finditer(text):
         start = m.end()
@@ -129,7 +130,9 @@ def _guess_decision(text: str, n: int, k: int = 0):
             s = start
         expr = text[s:e]
         atoms = _atoms(expr, 0)
-        if atoms is None or len(atoms) < 2:
+        if atoms is None:
+            continue
+        if len(atoms) < 2 and not (single and m.group(1) in ("if", "while")):
             continue
         if seen < k:
             seen += 1

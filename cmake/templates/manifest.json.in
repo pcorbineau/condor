@@ -10,6 +10,7 @@
   "support": {"supported": @J_SUPPORTED@, "reason": "@J_REASON@", "hint": "@J_HINT@"},
   "tools": {"llvm_cov": "@J_LLVM_COV@", "llvm_profdata": "@J_LLVM_PROFDATA@", "gcov": "@J_GCOV@"},
   "threshold": @J_THRESHOLD@,
+  "decisions": "@J_DECISIONS@",
   "exclude": @J_EXCLUDE@,
   "reports": @J_REPORTS@,
   "instrumented": @J_INSTRUMENTED@,
