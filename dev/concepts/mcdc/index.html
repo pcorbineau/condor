@@ -1334,7 +1334,8 @@ change the decision's outcome on its own. It's required by standards such as DO-
 <h2 id="vocabulary">Vocabulary<a class="headerlink" href="#vocabulary" title="Permanent link">&para;</a></h2>
 <dl>
 <dt>Decision</dt>
-<dd>A boolean expression with two or more conditions that controls a branch, for example <code>a &amp;&amp; (b || c)</code>.</dd>
+<dd>A boolean expression with two or more conditions that controls a branch, for example <code>a &amp;&amp; (b || c)</code>.
+With <code>DECISIONS all</code>, a single condition such as <code>if (a)</code> counts as a decision too.</dd>
 <dt>Condition</dt>
 <dd>A boolean sub-expression that contains no <code>&amp;&amp;</code> or <code>||</code> operator: <code>a</code>, <code>b</code>, <code>c</code>. Condor numbers them <code>C1</code>, <code>C2</code>, ...</dd>
 <dt>Test vector</dt>

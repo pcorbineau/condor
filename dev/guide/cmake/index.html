@@ -796,6 +796,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#single-condition-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Single-condition decisions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1302,6 +1313,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#single-condition-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Single-condition decisions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1462,7 +1484,8 @@
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="s">[COMPILER</span><span class="w"> </span><span class="s">auto|clang|gcc]</span><span class="w">       </span><span class="c"># default auto</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="s">[EXCLUDE</span><span class="w"> </span><span class="s2">"third_party/*"</span><span class="w"> </span><span class="s">...]</span><span class="w">   </span><span class="c"># globs on paths relative to the source dir</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="s">[REPORTS</span><span class="w"> </span><span class="s">terminal</span><span class="w"> </span><span class="s">json</span><span class="w"> </span><span class="s">html]</span><span class="w">    </span><span class="c"># formats written by condor-report (default terminal)</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="s">[ON_UNSUPPORTED</span><span class="w"> </span><span class="s">FATAL|WARN]</span><span class="p">)</span><span class="w">    </span><span class="c"># default FATAL</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="s">[DECISIONS</span><span class="w"> </span><span class="s">multi|all]</span><span class="w">           </span><span class="c"># all: also measure single-condition decisions (default multi)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="s">[ON_UNSUPPORTED</span><span class="w"> </span><span class="s">FATAL|WARN]</span><span class="p">)</span><span class="w">    </span><span class="c"># default FATAL</span>
 </span></code></pre></div>
 <p>Call it <strong>after <code>project()</code></strong>. When you configure, Condor runs these checks in order:</p>
 <ol>
@@ -1524,9 +1547,37 @@ include/ringbuf.hpp        0/1         0/2    0.00%
 </div>
 
 <p>The full example is in <code>examples/header-only</code>.</p>
+<h3 id="single-condition-decisions">Single-condition decisions<a class="headerlink" href="#single-condition-decisions" title="Permanent link">&para;</a></h3>
+<p>By default only decisions with two or more conditions are measured. With <code>DECISIONS all</code>, a single
+condition such as <code>if (n % 5 == 0)</code> is measured too: it needs a test where it is true and one where it
+is false. This catches code that never runs, like the last <code>return</code> here, even when every <code>&amp;&amp;</code> and
+<code>||</code> decision is covered.</p>
+<div class="language-cmake highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">condor_setup</span><span class="p">(</span><span class="s">THRESHOLD</span><span class="w"> </span><span class="s">100</span><span class="w"> </span><span class="s">DECISIONS</span><span class="w"> </span><span class="s">all</span><span class="p">)</span>
+</span></code></pre></div>
+<div class="condor-term" markdown="0">
+<div class="condor-term__bar"><span></span><span></span><span></span><em>terminal</em></div>
+<pre class="condor-term__body"><span class="t-prompt">$</span> <span class="t-cmd">cmake --build build --target condor</span>
+<span class="t-b">condor - MC/DC report (Clang 22.1.2)</span>
+
+<span class="t-b">src/fizzbuzz.cpp:10:9</span>  <span class="t-yellow">partial</span>  0/1 conditions
+  <span class="t-d">   10 |</span>     if (<span class="t-b"><span class="t-red">n % 5 == 0</span></span>) {
+          <span class="t-red">C1 n % 5 == 0</span>
+
+<span class="t-d">          C1  outcome</span>
+    <span class="t-d">#1  </span>  <span class="t-cyan">T</span>   true     <span class="t-d">test_fizzbuzz</span>
+    <span class="t-red">+ C1</span>  <span class="t-b"><span class="t-red">F</span></span>   false    <span class="t-d">pairs with #1</span>
+<span class="t-d">    1 tested, MC/DC needs at least 2</span>
+
+<span class="t-b">File              Decisions  Conditions    MC/DC</span>
+src/fizzbuzz.cpp        2/3         3/4   75.00%
+<span class="t-b">TOTAL                   2/3         3/4   75.00%</span>
+<span class="t-red">FAIL: 75.00% (threshold 100%)</span></pre>
+</div>
+
+<p>Branches expanded from macros are skipped. The full example is in <code>examples/single-conditions</code>.</p>
 <h2 id="condor_add_test"><code>condor_add_test</code><a class="headerlink" href="#condor_add_test" title="Permanent link">&para;</a></h2>
-<div class="language-cmake highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">condor_add_test</span><span class="p">(</span><span class="s">test_target</span><span class="w"> </span><span class="s">[NAME</span><span class="w"> </span><span class="s">name]</span><span class="w"> </span><span class="s">[ARGS</span><span class="w"> </span><span class="s">...]</span><span class="w"> </span><span class="s">[WORKING_DIRECTORY</span><span class="w"> </span><span class="s">dir]</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">                </span><span class="s">[FRAMEWORK</span><span class="w"> </span><span class="s">catch2|gtest|none]</span><span class="p">)</span>
+<div class="language-cmake highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">condor_add_test</span><span class="p">(</span><span class="s">test_target</span><span class="w"> </span><span class="s">[NAME</span><span class="w"> </span><span class="s">name]</span><span class="w"> </span><span class="s">[ARGS</span><span class="w"> </span><span class="s">...]</span><span class="w"> </span><span class="s">[WORKING_DIRECTORY</span><span class="w"> </span><span class="s">dir]</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">                </span><span class="s">[FRAMEWORK</span><span class="w"> </span><span class="s">catch2|gtest|none]</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Use this instead of <code>add_test</code>. It registers a ctest test with the label <code>condor</code>. The test's
 coverage profile is recorded separately, so the report can show which test reached each decision.</p>
@@ -1565,37 +1616,37 @@ This costs one process per test case. Use <code>FRAMEWORK</code> to override det
 </table>
 <p>These targets build the test executables and instrumented targets automatically.</p>
 <h2 id="build-directory-layout">Build directory layout<a class="headerlink" href="#build-directory-layout" title="Permanent link">&para;</a></h2>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>&lt;build&gt;/condor/
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>├── manifest.json     # read by the CLI
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>├── profiles/         # raw coverage data
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>└── report/           # condor-report.json, html/index.html
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>&lt;build&gt;/condor/
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>├── manifest.json     # read by the CLI
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>├── profiles/         # raw coverage data
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>└── report/           # condor-report.json, html/index.html
 </span></code></pre></div>
 <p>With multi-config generators (Visual Studio, Xcode), each configuration has its own manifest:
 <code>&lt;build&gt;/condor/&lt;Config&gt;/manifest.json</code>.</p>
 <h2 id="presets">Presets<a class="headerlink" href="#presets" title="Permanent link">&para;</a></h2>
 <p>Use a dedicated preset so MC/DC builds stay separate from your normal builds:</p>
-<div class="language-json highlight"><span class="filename">CMakePresets.json</span><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">"configurePresets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="p">{</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mcdc"</span><span class="p">,</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">      </span><span class="nt">"generator"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ninja"</span><span class="p">,</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">      </span><span class="nt">"binaryDir"</span><span class="p">:</span><span class="w"> </span><span class="s2">"${sourceDir}/build-mcdc"</span><span class="p">,</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">      </span><span class="nt">"cacheVariables"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">        </span><span class="nt">"CMAKE_BUILD_TYPE"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Debug"</span><span class="p">,</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">        </span><span class="nt">"CMAKE_C_COMPILER"</span><span class="p">:</span><span class="w"> </span><span class="s2">"clang"</span><span class="p">,</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">        </span><span class="nt">"CMAKE_CXX_COMPILER"</span><span class="p">:</span><span class="w"> </span><span class="s2">"clang++"</span><span class="p">,</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">        </span><span class="nt">"CONDOR_ENABLE"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ON"</span>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">      </span><span class="p">}</span>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="w">  </span><span class="p">],</span>
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="w">  </span><span class="nt">"buildPresets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mcdc"</span><span class="p">,</span><span class="w"> </span><span class="nt">"configurePreset"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mcdc"</span><span class="p">,</span><span class="w"> </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"condor"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="w">  </span><span class="p">]</span>
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="p">}</span>
+<div class="language-json highlight"><span class="filename">CMakePresets.json</span><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">"configurePresets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="p">{</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mcdc"</span><span class="p">,</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">      </span><span class="nt">"generator"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ninja"</span><span class="p">,</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">      </span><span class="nt">"binaryDir"</span><span class="p">:</span><span class="w"> </span><span class="s2">"${sourceDir}/build-mcdc"</span><span class="p">,</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">      </span><span class="nt">"cacheVariables"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">        </span><span class="nt">"CMAKE_BUILD_TYPE"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Debug"</span><span class="p">,</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">        </span><span class="nt">"CMAKE_C_COMPILER"</span><span class="p">:</span><span class="w"> </span><span class="s2">"clang"</span><span class="p">,</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">        </span><span class="nt">"CMAKE_CXX_COMPILER"</span><span class="p">:</span><span class="w"> </span><span class="s2">"clang++"</span><span class="p">,</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="w">        </span><span class="nt">"CONDOR_ENABLE"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ON"</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="w">  </span><span class="p">],</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="w">  </span><span class="nt">"buildPresets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mcdc"</span><span class="p">,</span><span class="w"> </span><span class="nt">"configurePreset"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mcdc"</span><span class="p">,</span><span class="w"> </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"condor"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="w">  </span><span class="p">]</span>
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="p">}</span>
 </span></code></pre></div>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>cmake<span class="w"> </span>--preset<span class="w"> </span>mcdc
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>--preset<span class="w"> </span>mcdc
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>cmake<span class="w"> </span>--preset<span class="w"> </span>mcdc
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>cmake<span class="w"> </span>--build<span class="w"> </span>--preset<span class="w"> </span>mcdc
 </span></code></pre></div>
 
 

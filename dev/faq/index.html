@@ -1175,7 +1175,8 @@
 </details>
 <details class="question">
 <summary>Why are decisions with a single condition not listed?</summary>
-<p>For a single condition, MC/DC is the same as branch coverage. Condor reports decisions with two or more conditions.</p>
+<p>For a single condition, MC/DC is the same as branch coverage. By default Condor reports decisions with two or more
+conditions; use <code>condor_setup(DECISIONS all)</code> to measure single conditions too.</p>
 </details>
 <details class="question">
 <summary><code>no manifest</code> / exit code 2</summary>
