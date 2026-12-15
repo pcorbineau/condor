@@ -17,6 +17,7 @@ from .. import sources
 from . import executed_index, missing_rows, outcome_str, val
 
 CSS_NAME = "report.css"
+PALETTE_NAME = "palette.css"
 e = html.escape
 
 # Decision graph geometry (px)
@@ -285,7 +286,7 @@ def _back(back, prefix):
 
 def _page(report, title, body, prefix="", back=None):
     comp = report.compiler or {}
-    return _t("page", title=e(title), css_href=prefix + CSS_NAME, home_href=prefix + "index.html",
+    return _t("page", title=e(title), css_href=prefix + CSS_NAME, palette_href=prefix + PALETTE_NAME, home_href=prefix + "index.html",
               back=_back(back, prefix),
               compiler=e(f"{comp.get('id', '')} {comp.get('version', '')}".strip()), body=body)
 
@@ -295,7 +296,8 @@ def write(report, out_dir: Path, back: tuple[str, str] | None = None) -> Path:
     a relative url is resolved from the report root (where index.html is)."""
     out_dir = Path(out_dir)
     (out_dir / "files").mkdir(parents=True, exist_ok=True)
-    (out_dir / CSS_NAME).write_text(_asset(CSS_NAME), encoding="utf-8")
+    for name in (PALETTE_NAME, CSS_NAME):
+        (out_dir / name).write_text(_asset(name), encoding="utf-8")
     rows = []
     for f in report.files:
         name = _file_page_name(f.path)
