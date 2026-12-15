@@ -242,3 +242,22 @@ svg.bdd .edge-label.unknown { fill: var(--muted); }
   border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px;
 }
 .expand-all:hover { border-color: var(--accent); }
+
+/* Expanded test case popup: 90% of the window, whole test case */
+.tc-where { display: flex; align-items: center; gap: 8px; }
+.tc-title { flex: 1; }
+.tc-expand { cursor: pointer; font-size: 13px; color: var(--accent); padding: 0 4px; border-radius: 4px; }
+.tc-expand:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.tc-expand input { display: none; }
+.tc-close, .tc-full { display: none; }
+.tc:has(.tc-expand input:checked) .tc-pop {
+  display: flex; flex-direction: column; position: fixed; z-index: 100;
+  inset: 5vh 5vw; min-width: 0; max-width: none;
+}
+.tc:has(.tc-expand input:checked)::before {
+  content: ""; position: fixed; inset: 0; z-index: 99; background: rgba(15, 17, 21, .45);
+}
+.tc:has(.tc-expand input:checked) .tc-excerpt,
+.tc:has(.tc-expand input:checked) .tc-open { display: none; }
+.tc:has(.tc-expand input:checked) .tc-close { display: inline; }
+.tc:has(.tc-expand input:checked) .tc-full { display: block; flex: 1; max-height: none; font-size: 13px; }

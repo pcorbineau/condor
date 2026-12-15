@@ -1,6 +1,14 @@
-/* condor HTML report: "Expand all / Collapse all" for decision cards. */
+/* condor HTML report: "Expand all / Collapse all" for decision cards, and
+   Escape to close an expanded test case window (✕ works without JS). */
 (function () {
   "use strict";
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    document.querySelectorAll(".tc-expand input:checked").forEach(function (box) {
+      box.checked = false;
+    });
+  });
 
   document.addEventListener("DOMContentLoaded", function () {
     var button = document.querySelector("[data-expand-all]");

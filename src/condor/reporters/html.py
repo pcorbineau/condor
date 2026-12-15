@@ -112,29 +112,36 @@ def _case_lines(case, max_lines: int = 400) -> list[tuple[int, str]]:
     return out
 
 
-def _case_excerpt(case, function: str | None) -> str:
-    """The test case name (first lines), then the lines calling `function`
-    with one line of context; skipped lines become a gap. Without such a
-    call, the first lines of the test case."""
+def _case_code(case, function: str | None) -> tuple[str, str]:
+    """(excerpt, full code) of a test case for its popup.
+
+    The excerpt keeps the name (first lines) and the lines calling `function`
+    with one line of context; skipped lines become a gap. Without such a call
+    it shows the first lines. Calling lines are highlighted in both.
+    """
     lines = _case_lines(case)
     call = re.compile(rf"\b{re.escape(function)}\s*\(") if function else None
-    hits = [i for i, (_, text) in enumerate(lines) if i > 0 and call and call.search(text)][:8]
+    hits = [i for i, (_, text) in enumerate(lines) if i > 0 and call and call.search(text)]
+
+    def line(i):
+        ln, text = lines[i]
+        return _t("test_code_line", cls=" hit" if i in hits else "", ln=ln, code=e(text))
+
     if hits:
         keep = {0, 1, len(lines) - 1}
-        for h in hits:
+        for h in hits[:8]:
             keep.update((h - 1, h, h + 1))
     else:
         keep = set(range(min(len(lines), 14)))
-    out, prev = [], -1
+    excerpt, prev = [], -1
     for i in sorted(k for k in keep if 0 <= k < len(lines)):
         if i != prev + 1:
-            out.append(_t("test_code_gap"))
-        ln, text = lines[i]
-        out.append(_t("test_code_line", cls=" hit" if i in hits else "", ln=ln, code=e(text)))
+            excerpt.append(_t("test_code_gap"))
+        excerpt.append(line(i))
         prev = i
     if prev < len(lines) - 1:
-        out.append(_t("test_code_gap"))
-    return "".join(out)
+        excerpt.append(_t("test_code_gap"))
+    return "".join(excerpt), "".join(line(i) for i in range(len(lines)))
 
 
 def _test_links(report, tests, function: str | None = None) -> str:
@@ -148,7 +155,8 @@ def _test_links(report, tests, function: str | None = None) -> str:
         count = len(_case_lines(case))
         end = case.line + count - 1
         span = f"{where}–{end} · {count} lines" if count > 1 else where
-        out.append(_t("test_link", label=e(name), where=e(span), code=_case_excerpt(case, function)))
+        excerpt, full = _case_code(case, function)
+        out.append(_t("test_link", label=e(name), where=e(span), code=excerpt, full=full))
     return ", ".join(out)
 
 
