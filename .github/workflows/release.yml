@@ -24,3 +24,20 @@ jobs:
           sha=$(cut -d' ' -f1 "dist/condor-${version}.tar.gz.sha256")
           python tools/release/notes.py "${version}" "${sha}" > notes.md
           gh release create "${GITHUB_REF_NAME}" dist/* --title "condor ${version}" --notes-file notes.md
+
+  docs:
+    runs-on: ubuntu-latest
+    concurrency: { group: docs-deploy, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install zensical git+https://github.com/squidfunk/mike.git
+      - name: Publish X.Y and move "latest" to it
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          minor=$(echo "${GITHUB_REF_NAME#v}" | cut -d. -f1,2)
+          mike deploy --push --alias-type=redirect --update-aliases "${minor}" latest
+          mike set-default --push latest

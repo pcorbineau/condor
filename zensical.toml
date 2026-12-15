@@ -92,3 +92,10 @@ pymdownx.tabbed.combine_header_slug = true
 pymdownx.tasklist.custom_checkbox = true
 pymdownx.snippets.base_path = ["docs"]
 pymdownx.snippets.check_paths = true
+
+# Versioned docs with mike (Zensical fork): one folder per release, "latest"
+# alias for the newest release, "dev" for main; the site root redirects to latest.
+[project.extra.version]
+provider = "mike"
+default = "latest"
+alias = true
