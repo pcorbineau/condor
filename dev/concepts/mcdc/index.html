@@ -1489,7 +1489,8 @@ src/used.cpp           0/1         0/2    0.00%
 <p>Code in headers is measured too: templates, inline and <code>constexpr</code> functions, class methods defined in the header, and lambdas.</p>
 <ul>
 <li><strong>Templates</strong>: a template instantiated for several types is reported as <strong>one</strong> decision, and the tested inputs from all instantiations are combined.
-  A template that's never instantiated generates no code, so it doesn't appear in the report.</li>
+  A template that's never instantiated generates no code; Condor still lists it and reports its decisions as not reached
+  (see <a href="../../guide/cmake/#template-functions">Template functions</a>).</li>
 <li><strong><code>constexpr</code></strong>: only evaluations at run time count. Compile-time uses, such as <code>static_assert</code> and constant expressions, aren't coverage.</li>
 <li><strong>Macros</strong>: the decision is reported at the macro definition, and all expansions of the macro are merged into that one decision. This is a current limitation.</li>
 <li><strong>Headers</strong>: header code is only measured when the code that includes it is instrumented. Use an INTERFACE library or

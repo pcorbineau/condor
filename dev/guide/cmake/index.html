@@ -807,6 +807,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#template-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Template functions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1324,6 +1335,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#template-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Template functions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1485,7 +1507,8 @@
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="s">[EXCLUDE</span><span class="w"> </span><span class="s2">"third_party/*"</span><span class="w"> </span><span class="s">...]</span><span class="w">   </span><span class="c"># globs on paths relative to the source dir</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="s">[REPORTS</span><span class="w"> </span><span class="s">terminal</span><span class="w"> </span><span class="s">json</span><span class="w"> </span><span class="s">html]</span><span class="w">    </span><span class="c"># formats written by condor-report (default terminal)</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="s">[DECISIONS</span><span class="w"> </span><span class="s">all|multi]</span><span class="w">           </span><span class="c"># multi: skip single-condition decisions (default all)</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="s">[ON_UNSUPPORTED</span><span class="w"> </span><span class="s">FATAL|WARN]</span><span class="p">)</span><span class="w">    </span><span class="c"># default FATAL</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="s">[TEMPLATES</span><span class="w"> </span><span class="s">source|clang_ast|off]</span><span class="w">  </span><span class="c"># how uninstantiated templates are found (default source)</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="s">[ON_UNSUPPORTED</span><span class="w"> </span><span class="s">FATAL|WARN]</span><span class="p">)</span><span class="w">    </span><span class="c"># default FATAL</span>
 </span></code></pre></div>
 <p>Call it <strong>after <code>project()</code></strong>. When you configure, Condor runs these checks in order:</p>
 <ol>
@@ -1575,6 +1598,39 @@ src/fizzbuzz.cpp        2/3         3/4   75.00%
 </div>
 
 <p>Branches expanded from macros are skipped. The full example is in <code>examples/single-conditions</code>.</p>
+<h3 id="template-functions">Template functions<a class="headerlink" href="#template-functions" title="Permanent link">&para;</a></h3>
+<p>The compiler emits no code, and so no coverage data, for a template function that no test instantiates.
+Condor finds the template functions of the instrumented targets (function templates, members of class
+templates, generic lambdas) and reports those with no emitted code:</p>
+<ul>
+<li>the warning <code>CONDOR_UNINSTANTIATED_TEMPLATE</code> lists them, and <code>condor-check</code> fails;</li>
+<li>their decisions are reported as not reached;</li>
+<li>the JSON report lists them per file in <code>uninstantiated_templates</code>.</li>
+</ul>
+<p><code>TEMPLATES</code> selects how template functions are found:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Finder</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source</code> (default)</td>
+<td>A fast scan of the source files. Heuristic: misses generic lambdas and code hidden by macros</td>
+</tr>
+<tr>
+<td><code>clang_ast</code></td>
+<td>Clang parses every translation unit of <code>compile_commands.json</code> (<code>-ast-dump=json</code>). Exact, also with GCC builds, but <strong>slow</strong> (about a second per translation unit, on every run): CMake and every run print a warning. Needs a Ninja or Makefile generator</td>
+</tr>
+<tr>
+<td><code>off</code></td>
+<td>Templates are not checked</td>
+</tr>
+</tbody>
+</table>
+<p>To accept an unused template on purpose, see <a href="../suppressions/">Suppressions</a>.</p>
 <h2 id="condor_add_test"><code>condor_add_test</code><a class="headerlink" href="#condor_add_test" title="Permanent link">&para;</a></h2>
 <div class="language-cmake highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">condor_add_test</span><span class="p">(</span><span class="s">test_target</span><span class="w"> </span><span class="s">[NAME</span><span class="w"> </span><span class="s">name]</span><span class="w"> </span><span class="s">[ARGS</span><span class="w"> </span><span class="s">...]</span><span class="w"> </span><span class="s">[WORKING_DIRECTORY</span><span class="w"> </span><span class="s">dir]</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">                </span><span class="s">[FRAMEWORK</span><span class="w"> </span><span class="s">catch2|gtest|none]</span><span class="p">)</span>

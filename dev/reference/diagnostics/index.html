@@ -1315,6 +1315,21 @@
 <td>Use Clang if you need it. Otherwise you can ignore this diagnostic</td>
 </tr>
 <tr>
+<td><code>CONDOR_UNINSTANTIATED_TEMPLATE</code></td>
+<td>Warning (fails <code>condor-check</code>): template functions of instrumented targets are never instantiated by a test, so the compiler emitted no code for them</td>
+<td>Instantiate and call them from a test, remove them, or suppress them with <code>condor-ignore-nextline</code> above <code>template &lt;...&gt;</code>. See <a href="../../guide/cmake/#template-functions">Template functions</a></td>
+</tr>
+<tr>
+<td><code>CONDOR_TEMPLATES_FALLBACK</code></td>
+<td>Warning: <code>TEMPLATES clang_ast</code> couldn't run (no Clang, no <code>compile_commands.json</code>, or a translation unit failed to parse); the source scan was used</td>
+<td>Install Clang, use a Ninja/Makefile generator, or set <code>TEMPLATES source</code></td>
+</tr>
+<tr>
+<td><code>CONDOR_TEMPLATES_SLOW</code></td>
+<td>Warning: <code>TEMPLATES clang_ast</code> parses every translation unit with Clang on each run</td>
+<td>Expected with <code>clang_ast</code>. Use <code>TEMPLATES source</code> (default) for fast runs</td>
+</tr>
+<tr>
 <td><code>CONDOR_GIT_FAILED</code></td>
 <td><code>--since</code> couldn't run git or resolve the ref</td>
 <td>Fetch the ref (<code>git fetch origin main</code>; in CI, use <code>fetch-depth: 0</code>)</td>
