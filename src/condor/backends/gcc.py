@@ -30,6 +30,9 @@ def clean(m):
 def collect(m, diags, attribution: bool = True):
     gcov = require_tool(m.tools.get("gcov", ""), "gcov")
     gcdas = sorted(str(p) for p in Path(m.binary_dir).rglob("*.gcda"))
+    # .gcno files of code that never ran have no .gcda; gcov then reports it
+    # as not executed, so untested sources show 0% instead of disappearing.
+    notes = sorted(str(p) for p in Path(m.binary_dir).rglob("*.gcno"))
     if not gcdas:
         diags.error(dg.NO_DATA, "No .gcda files found; every decision is unknown.",
                     hint="Run the tests through condor (cmake --build . --target condor).")
@@ -39,8 +42,8 @@ def collect(m, diags, attribution: bool = True):
                    "GCC backend does not attribute decisions to individual tests.",
                    hint="Use Clang for per-test attribution and exact missing test vectors.")
     table = DecisionTable(m)
-    for i in range(0, len(gcdas), 50):
-        batch = gcdas[i:i + 50]
+    for i in range(0, len(notes), 50):
+        batch = notes[i:i + 50]
         p = subprocess.run([gcov, "--conditions", "--json-format", "--stdout", *batch],
                            capture_output=True, text=True, encoding="utf-8", errors="replace",
                            cwd=str(m.binary_dir))
@@ -74,7 +77,7 @@ def _parse(doc, table: DecisionTable):
 def _add(table, filename, rel, ln, k, c, n):
     line = int(ln["line_number"])
     text = sources.get_line(filename, line)
-    found = _guess_decision(text, n)
+    found = _guess_decision(text, n, k)
     if found:
         (start, end), atoms = found
         span = (line, start + 1, line, end + 1)
@@ -96,9 +99,10 @@ def _add(table, filename, rel, ln, k, c, n):
     d.gcc_missing = {"true": sorted(bad_t), "false": sorted(bad_f)}
 
 
-def _guess_decision(text: str, n: int):
-    """Find a boolean expression with n atoms on the line (byte columns are
-    approximated by char columns, fine for ASCII sources)."""
+def _guess_decision(text: str, n: int, k: int = 0):
+    """Find the k-th boolean expression with 2+ atoms on the line; it must have
+    n atoms. Byte columns are approximated by char columns (fine for ASCII)."""
+    seen = 0
     for m in _KEYWORD_RE.finditer(text):
         start = m.end()
         while start < len(text) and text[start] == " ":
@@ -125,10 +129,16 @@ def _guess_decision(text: str, n: int):
             s = start
         expr = text[s:e]
         atoms = _atoms(expr, 0)
-        if atoms is not None and len(atoms) == n:
-            lead = len(expr) - len(expr.lstrip())
-            trail = len(expr.rstrip())
-            return (s + lead, s + trail), atoms
+        if atoms is None or len(atoms) < 2:
+            continue
+        if seen < k:
+            seen += 1
+            continue
+        if len(atoms) != n:
+            return None
+        lead = len(expr) - len(expr.lstrip())
+        trail = len(expr.rstrip())
+        return (s + lead, s + trail), atoms
     return None
 
 

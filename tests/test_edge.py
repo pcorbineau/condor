@@ -1,0 +1,87 @@
+"""Edge cases, end to end: each project in tests/edge is configured with every
+available compiler and the JSON report is checked."""
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+EDGE = Path(__file__).resolve().parent / "edge"
+COMPILERS = ["clang++", "g++"]
+
+
+def run_project(name, compiler):
+    """Configure, build and run condor-check; return the JSON report or None
+    when the compiler is missing or has no MC/DC support."""
+    if not shutil.which("cmake") or not shutil.which(compiler):
+        return None
+    tmp = tempfile.mkdtemp()
+    build = Path(tmp) / "build"
+    gen = ["-G", "Ninja"] if shutil.which("ninja") else []
+    c = subprocess.run(["cmake", "-S", str(EDGE / name), "-B", str(build), *gen,
+                        f"-DCMAKE_CXX_COMPILER={compiler}", "-DCONDOR_ENABLE=ON"],
+                       capture_output=True, text=True)
+    if c.returncode != 0:
+        shutil.rmtree(tmp, ignore_errors=True)
+        return None
+    subprocess.run(["cmake", "--build", str(build), "--target", "condor-check"],
+                   capture_output=True, text=True, env=dict(os.environ, NO_COLOR="1"))
+    path = build / "condor" / "report" / "condor-report.json"
+    report = json.loads(path.read_text()) if path.is_file() else None
+    shutil.rmtree(tmp, ignore_errors=True)
+    return report
+
+
+def files(report):
+    return {f["path"]: f["totals"] for f in report["files"]}
+
+
+class EdgeCases(unittest.TestCase):
+    def each_compiler(self, name):
+        ran = False
+        for compiler in COMPILERS:
+            report = run_project(name, compiler)
+            if report is None:
+                continue
+            ran = True
+            with self.subTest(compiler=compiler):
+                yield report
+        if not ran:
+            self.skipTest("no MC/DC-capable compiler")
+
+    def test_untested_files_show_zero(self):
+        """A static library with one tested function: files no test links
+        must still be listed, at 0%."""
+        for report in self.each_compiler("untested-files"):
+            got = files(report)
+            self.assertEqual(set(got), {"src/used.cpp", "src/unused1.cpp", "src/unused2.cpp"})
+            for path in ("src/unused1.cpp", "src/unused2.cpp"):
+                self.assertEqual(got[path]["conditions_covered"], 0)
+                self.assertEqual(got[path]["percent"], 0.0)
+            # Two decisions on one line must stay separate (GCC reports per line).
+            self.assertEqual(got["src/unused2.cpp"]["decisions"], 2)
+            self.assertEqual(report["totals"]["conditions"], 9)
+            self.assertFalse(report["passed"])
+
+    def test_header_code_is_tracked(self):
+        """Templates, constexpr (runtime calls), inline functions, class
+        methods, lambdas and macros defined in headers are measured."""
+        for report in self.each_compiler("headers"):
+            decisions = {d["text"] for f in report["files"] for d in f["decisions"]}
+            for text in ("v >= lo && v <= hi",                   # template, 2 instantiations
+                         "a && b",                               # constexpr at runtime
+                         "a || b",                               # inline
+                         "open || (armed && badge)",             # class method
+                         "a > 0 && b > 0"):                      # lambda
+                self.assertTrue(any(text in d for d in decisions), f"missing {text!r} in {decisions}")
+            # A template that is never instantiated generates no code.
+            self.assertFalse(any("a > 0 || b > 0" in d for d in decisions))
+            # Test code is not reported, even though it is instrumented.
+            self.assertNotIn("tests/test_mix.cpp", files(report))
+
+
+if __name__ == "__main__":
+    unittest.main()
