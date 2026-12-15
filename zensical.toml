@@ -4,6 +4,7 @@ repo_url = "https://github.com/paulcorbineau/condor"
 site_description = "MC/DC-driven development for C/C++"
 docs_dir = "docs"
 site_dir = "site"
+extra_css = ["stylesheets/extra.css"]
 nav = [
   { "Home" = "index.md" },
   { "Getting started" = [
@@ -11,6 +12,7 @@ nav = [
     "getting-started/quickstart.md",
   ] },
   { "Guide" = [
+    "guide/why-mcdc.md",
     "guide/mcdc-driven-development.md",
     "guide/cmake.md",
     "guide/cli.md",
