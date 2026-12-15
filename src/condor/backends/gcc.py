@@ -15,6 +15,7 @@ from pathlib import Path
 
 from . import DecisionTable, require_tool
 from .. import diagnostics as dg, sources
+from ..static_decisions import _logical_op
 
 _KEYWORD_RE = re.compile(r"\b(if|while|for|return|switch)\b|[=?]")
 
@@ -171,6 +172,8 @@ def _atoms(expr: str, base: int):
         e -= 1
     if s >= e:
         return None
+    if expr.startswith("not", s) and s + 3 < e and not (expr[s + 3].isalnum() or expr[s + 3] == "_"):
+        return _atoms(expr[s + 3:e], base + s + 3)
     parts = []
     depth = 0
     last = s
@@ -181,10 +184,10 @@ def _atoms(expr: str, base: int):
             depth += 1
         elif ch == ")":
             depth -= 1
-        elif depth == 0 and expr[i:i + 2] in ("&&", "||"):
+        elif depth == 0 and (n := _logical_op(expr, i)):
             parts.append((last, i))
-            last = i + 2
-            i += 2
+            last = i + n
+            i += n
             continue
         i += 1
     parts.append((last, e))

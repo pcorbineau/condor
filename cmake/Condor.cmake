@@ -117,7 +117,10 @@ function(_condor_flags lang family)
       list(APPEND link -fprofile-instr-generate)
     endif()
   elseif(family STREQUAL "gcc")
-    list(APPEND compile --coverage -fcondition-coverage -O0 -g)
+    # Uncalled inline/static functions are emitted too, so their decisions
+    # are reported (not reached) instead of missing.
+    list(APPEND compile --coverage -fcondition-coverage -fkeep-inline-functions
+         -fkeep-static-functions -O0 -g)
     list(APPEND link --coverage)
   endif()
   set(_CONDOR_COMPILE_FLAGS "${compile}" PARENT_SCOPE)
