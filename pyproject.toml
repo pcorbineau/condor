@@ -7,7 +7,7 @@ name = "condor-mcdc"
 version = "0.1.0"
 description = "Condor (CONdition DecisiOn Reporter): MC/DC-driven development for C/C++ with CMake"
 readme = "README.md"
-license = "Apache-2.0"
+license = "MIT"
 authors = [{ name = "Paul Corbineau", email = "paulcorbineau@gmail.com" }]
 requires-python = ">=3.9"
 keywords = ["mcdc", "coverage", "cmake", "clang", "llvm-cov", "gcov", "testing"]

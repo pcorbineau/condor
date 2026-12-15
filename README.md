@@ -46,4 +46,4 @@ Full user guide in [`docs/`](docs/), built with [Zensical](https://zensical.org)
 
 ## License
 
-Apache-2.0
+MIT
