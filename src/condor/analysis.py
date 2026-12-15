@@ -228,10 +228,31 @@ def filter_since(decisions, changes):
     return out
 
 
-def build_report(m, decisions, diags, threshold, test_cases=None) -> Report:
+def untested_files(m, decisions, used, changes=None):
+    """{rel: abs} of tracked files with code that no test ran and no decision
+    reported (e.g. a header no test includes)."""
+    from .backends import DecisionTable
+    table = DecisionTable(m)
+    seen = {sources.normalize(d.abs_path) for d in decisions}
+    out = {}
+    for path in m.tracked:
+        n = sources.normalize(path)
+        if n in used or n in seen:
+            continue
+        rel = table.rel(path)
+        if rel is None or (changes is not None and rel not in changes):
+            continue
+        if sources.has_code(path):
+            out[rel] = path
+    return out
+
+
+def build_report(m, decisions, diags, threshold, test_cases=None, untested=None) -> Report:
     by_file = defaultdict(list)
     for d in decisions:
         by_file[(d.file, d.abs_path)].append(analyze(d))
+    for rel, abs_path in (untested or {}).items():
+        by_file.setdefault((rel, abs_path), [])
     files = []
     totals = Totals()
     for (rel, abs_path), results in sorted(by_file.items()):
@@ -239,6 +260,17 @@ def build_report(m, decisions, diags, threshold, test_cases=None) -> Report:
         for r in results:
             t.add(r)
             totals.add(r)
-        files.append(FileResult(rel, abs_path, results, t))
+        f = FileResult(rel, abs_path, results, t, untested=not results)
+        if f.untested:
+            t.files_untested = 1
+            totals.files_untested += 1
+        files.append(f)
+    if untested:
+        names = sorted(untested)
+        shown = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
+        diags.warning(dg.UNTESTED_FILE,
+                      f"{len(names)} file(s) of instrumented targets are not used by any test: {shown}.",
+                      hint="Include and call this code from a test, remove it, or list it in "
+                           "condor_setup(EXCLUDE ...).")
     return Report(files, totals, threshold, list(diags), m.compiler, m.backend,
                   str(m.source_dir), test_cases or {})

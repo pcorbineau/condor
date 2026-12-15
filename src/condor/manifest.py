@@ -44,6 +44,9 @@ class Manifest:
     tests: list = field(default_factory=list)
     # Absolute files/directories whose decisions are reported (empty: all).
     scopes: list = field(default_factory=list)
+    # Absolute C/C++ files owned by instrumented targets: target sources and
+    # headers under their include directories. Reported even if no test uses them.
+    tracked: list = field(default_factory=list)
 
 
 def find_manifest(start: Path) -> Path | None:
@@ -94,6 +97,7 @@ def load_manifest(path: str | Path | None) -> Manifest:
         objects=[o for o in data.get("objects", []) if o],
         tests=[TestEntry(**t) for t in data.get("tests", [])],
         scopes=_scopes(data.get("scopes", [])),
+        tracked=_tracked(data.get("scopes", []), Path(data["source_dir"]), Path(data["binary_dir"])),
     )
 
 
@@ -101,8 +105,46 @@ def _scopes(entries) -> list:
     out = []
     for e in entries:
         base = Path(e.get("source_dir") or ".")
-        for p in [*e.get("sources", []), *e.get("include_dirs", [])]:
+        for p in [*e.get("sources", []), *e.get("interface_sources", []), *e.get("include_dirs", [])]:
             p = p.strip()
             if p and "$<" not in p:
                 out.append(str(base / p))   # absolute p wins in the join
     return out
+
+
+CODE_EXTS = {".c", ".cc", ".cpp", ".cxx", ".c++", ".h", ".hh", ".hpp", ".hxx", ".h++",
+             ".inl", ".ipp", ".tpp", ".txx"}
+
+
+def _tracked(entries, source_dir: Path, binary_dir: Path) -> list:
+    from . import sources
+    out = {}
+
+    def add(p: Path):
+        if p.suffix.lower() not in CODE_EXTS or not p.is_file():
+            return
+        if sources.relative_to(str(p), source_dir) is None:
+            return
+        if sources.relative_to(str(p), binary_dir) is not None:
+            return
+        out.setdefault(sources.normalize(p), str(p))
+
+    for e in entries:
+        base = Path(e.get("source_dir") or ".")
+        for p in [*e.get("sources", []), *e.get("interface_sources", [])]:
+            p = p.strip()
+            if p and "$<" not in p:
+                add(base / p)
+        for d in e.get("include_dirs", []):
+            d = d.strip()
+            if not d or "$<" in d:
+                continue
+            d = base / d
+            # Only the project's own include directories, never the build tree
+            # or the whole project (that would pull in tests and tools).
+            if (not d.is_dir() or sources.relative_to(str(d), source_dir) in (None, ".")
+                    or sources.relative_to(str(d), binary_dir) is not None):
+                continue
+            for p in sorted(d.rglob("*")):
+                add(p)
+    return sorted(out.values())

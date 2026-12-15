@@ -198,6 +198,9 @@ def render(report, stream=None, color: bool | None = None, include_all: bool = F
     rows = [("File", "Decisions", "Conditions", "MC/DC")]
     for f in report.files:
         t = f.totals
+        if f.untested:
+            rows.append((f.path, "-", "-", "untested"))
+            continue
         rows.append((f.path, f"{t.decisions_covered}/{t.decisions}",
                      f"{t.conditions_covered}/{t.conditions}", f"{t.percent:6.2f}%"))
     t = report.totals
@@ -208,16 +211,25 @@ def render(report, stream=None, color: bool | None = None, include_all: bool = F
         line = f"{row[0].ljust(w[0])}  {row[1].rjust(w[1])}  {row[2].rjust(w[2])}  {row[3].rjust(w[3])}"
         if k == 0 or k == len(rows) - 1:
             line = st.bold(line)
+        elif row[3] == "untested":
+            line = st.red(line)
         out.append(line)
     extra = []
     if t.conditions_infeasible:
         extra.append(f"{t.conditions_infeasible} infeasible condition(s) excluded")
     if t.suppressed:
         extra.append(f"{t.suppressed} suppressed decision(s)")
+    if t.files_untested:
+        extra.append(f"{t.files_untested} file(s) not used by any test")
     if extra:
         out.append(st.dim("(" + "; ".join(extra) + ")"))
+    reasons = []
+    if t.files_untested and report.threshold > 0:
+        reasons.append(f"{t.files_untested} untested file(s)")
+    if any(x.level == "error" for x in report.diagnostics):
+        reasons.append("errors")
     verdict = (st.green(f"PASS: {t.percent:.2f}% >= {report.threshold:g}%") if report.passed
                else st.red(f"FAIL: {t.percent:.2f}% (threshold {report.threshold:g}%)"
-                           + (" with errors" if any(x.level == "error" for x in report.diagnostics) else "")))
+                           + (f" with {' and '.join(reasons)}" if reasons else "")))
     out.append(verdict)
     return "\n".join(out) + "\n"

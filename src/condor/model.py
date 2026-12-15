@@ -129,6 +129,8 @@ class Totals:
     conditions_covered: int = 0
     conditions_infeasible: int = 0
     suppressed: int = 0
+    # Files of instrumented targets whose code no test ran.
+    files_untested: int = 0
 
     @property
     def percent(self) -> float:
@@ -155,6 +157,7 @@ class Totals:
             "conditions_covered": self.conditions_covered,
             "conditions_infeasible": self.conditions_infeasible,
             "suppressed": self.suppressed,
+            "files_untested": self.files_untested,
             "percent": round(self.percent, 2),
         }
 
@@ -165,6 +168,9 @@ class FileResult:
     abs_path: str
     results: list[DecisionResult]
     totals: Totals
+    # No test ran any code of this file (e.g. a header nobody includes), so
+    # its decisions are unknown.
+    untested: bool = False
 
 
 @dataclass
@@ -181,5 +187,7 @@ class Report:
 
     @property
     def passed(self) -> bool:
+        if self.totals.files_untested and self.threshold > 0:
+            return False
         return self.totals.percent + 1e-9 >= self.threshold and not any(
             d.level == "error" for d in self.diagnostics)

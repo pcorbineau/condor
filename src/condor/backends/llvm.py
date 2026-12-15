@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 from . import DecisionTable, require_tool
-from .. import cases as cases_mod, diagnostics as dg
+from .. import cases as cases_mod, diagnostics as dg, sources, static_decisions
 from ..diagnostics import CondorError, EXIT_UNSUPPORTED
 
 BRANCH_KIND = 4
@@ -27,7 +27,7 @@ def _safe(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_]", "_", name)
 
 
-def collect(m, diags, attribution: bool = True):
+def collect(m, diags, attribution: bool = True, used: set | None = None):
     profdata_tool = require_tool(m.tools.get("llvm_profdata", ""), "llvm-profdata")
     cov_tool = require_tool(m.tools.get("llvm_cov", ""), "llvm-cov")
 
@@ -99,7 +99,10 @@ def collect(m, diags, attribution: bool = True):
         _parse_export(json.loads(p.stdout), table, test, stats if test is None else None,
                       single=m.decisions == "all")
 
+    _add_unreached(table, m.decisions == "all")
     decisions = table.decisions()
+    if used is not None:
+        used |= table.used
     if objects and not decisions and not diags.has_errors:
         seen = (f"llvm-cov exported {stats['files']} file(s), {stats['files_with_mcdc']} with "
                 f"MC/DC records ({stats['records']} record(s))")
@@ -115,6 +118,8 @@ def collect(m, diags, attribution: bool = True):
 def _parse_export(data, table: DecisionTable, test, stats, single=False):
     """stats is given for the merged export only (test is None)."""
     for unit in data.get("data", []):
+        if stats is not None:
+            _collect_unreached(unit, table)
         for f in unit.get("files", []):
             records = f.get("mcdc_records")
             if stats is not None:
@@ -125,12 +130,44 @@ def _parse_export(data, table: DecisionTable, test, stats, single=False):
             rel = table.rel(filename)
             if rel is None:
                 continue
+            if stats is not None and any(len(sg) > 3 and sg[3] and sg[2] for sg in f.get("segments", [])):
+                table.used.add(sources.normalize(filename))
             records = records or []
             branches = [b for b in f.get("branches", []) if len(b) >= 9]
             for rec in records:
                 _add_record(table, filename, rel, rec, branches, test)
             if single:
                 _add_single_conditions(table, filename, rel, records, branches, test)
+
+
+def _collect_unreached(unit, table):
+    """Bodies of functions that never ran and that Clang mapped without
+    branch regions (uncalled inline functions)."""
+    for fn in unit.get("functions", []):
+        if fn.get("count") or fn.get("branches") or fn.get("mcdc_records"):
+            continue
+        names = fn.get("filenames", [])
+        for r in fn.get("regions", []):
+            # [line, col, end_line, end_col, count, file_id, expanded_file_id, kind]
+            if len(r) < 8 or r[7] != 0 or r[5] >= len(names):
+                continue
+            filename = names[r[5]]
+            rel = table.rel(filename)
+            if rel is not None:
+                table.unreached.append((filename, rel, tuple(r[0:4])))
+
+
+def _add_unreached(table, single):
+    """Decisions found in the source of unreached bodies, unless the compiler
+    reported decisions there (e.g. another instantiation ran)."""
+    known = {}
+    for d in table.items.values():
+        known.setdefault(d.file, []).append((d.line, d.col))
+    for filename, rel, (l0, c0, l1, c1) in table.unreached:
+        if any((l0, c0) <= p <= (l1, c1) for p in known.get(rel, [])):
+            continue
+        for span, conds in static_decisions.find(filename, (l0, c0), (l1, c1), single):
+            table.get(filename, rel, span, conds, len(conds))
 
 
 def _add_single_conditions(table, filename, rel, records, branches, test):

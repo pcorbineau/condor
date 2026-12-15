@@ -15,6 +15,7 @@ from pathlib import Path
 
 from . import DecisionTable, require_tool
 from .. import diagnostics as dg, sources
+from ..static_decisions import _logical_op
 
 _KEYWORD_RE = re.compile(r"\b(if|while|for|return|switch)\b|[=?]")
 
@@ -27,7 +28,7 @@ def clean(m):
             pass
 
 
-def collect(m, diags, attribution: bool = True):
+def collect(m, diags, attribution: bool = True, used: set | None = None):
     gcov = require_tool(m.tools.get("gcov", ""), "gcov")
     gcdas = sorted(str(p) for p in Path(m.binary_dir).rglob("*.gcda"))
     # .gcno files of code that never ran have no .gcda; gcov then reports it
@@ -54,6 +55,8 @@ def collect(m, diags, attribution: bool = True):
             line = line.strip()
             if line.startswith("{"):
                 _parse(json.loads(line), table, single=m.decisions == "all")
+    if used is not None:
+        used |= table.used
     return table.decisions()
 
 
@@ -66,6 +69,8 @@ def _parse(doc, table: DecisionTable, single=False):
         rel = table.rel(filename)
         if rel is None:
             continue
+        if any(int(ln.get("count", 0)) > 0 for ln in f.get("lines", [])):
+            table.used.add(sources.normalize(filename))
         for ln in f.get("lines", []):
             for k, c in enumerate(ln.get("conditions", []) or []):
                 n = int(c.get("count", 0)) // 2
@@ -167,6 +172,8 @@ def _atoms(expr: str, base: int):
         e -= 1
     if s >= e:
         return None
+    if expr.startswith("not", s) and s + 3 < e and not (expr[s + 3].isalnum() or expr[s + 3] == "_"):
+        return _atoms(expr[s + 3:e], base + s + 3)
     parts = []
     depth = 0
     last = s
@@ -177,10 +184,10 @@ def _atoms(expr: str, base: int):
             depth += 1
         elif ch == ")":
             depth -= 1
-        elif depth == 0 and expr[i:i + 2] in ("&&", "||"):
+        elif depth == 0 and (n := _logical_op(expr, i)):
             parts.append((last, i))
-            last = i + 2
-            i += 2
+            last = i + n
+            i += n
             continue
         i += 1
     parts.append((last, e))
