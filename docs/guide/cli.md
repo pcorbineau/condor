@@ -25,7 +25,7 @@ These options apply to `run`, `report`, `check` and `watch`:
 | Option | Description |
 |---|---|
 | `--manifest PATH` | Manifest path (default `./condor/manifest.json`) |
-| `--format terminal\|json\|html` | Output format. You can pass it more than once. Default: `terminal` |
+| `--format FORMAT` | `terminal`, `json` or `html`. Repeat to get several. Default: `terminal` |
 | `--output-dir DIR` | Output directory for reports (default `<build>/condor/report`). JSON goes to `condor-report.json`, HTML to `html/index.html` |
 | `--threshold PCT` | Required MC/DC percentage. Overrides the CMake `THRESHOLD` |
 | `--since GIT_REF` | Only report decisions on lines changed since `GIT_REF`, plus untracked files |
