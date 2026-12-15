@@ -4,7 +4,7 @@ This page follows a real C++ function with Catch2 tests. Line coverage and decis
 test passed, yet the function had a bug. MC/DC found it.
 
 ??? info "Reproduce it"
-    The example is in [`examples/catch2-overheat/`](https://github.com/paulcorbineau/condor/tree/main/examples/catch2-overheat), in its "before" state.
+    The example is in [`examples/catch2-overheat/`](https://github.com/pcorbineau/condor/tree/main/examples/catch2-overheat), in its "before" state.
 
     ```sh
     cmake -S examples/catch2-overheat -B build-overheat -G Ninja \

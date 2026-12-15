@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/paulcorbineau/condor/schema/condor-report.schema.json",
+  "$id": "https://github.com/pcorbineau/condor/schema/condor-report.schema.json",
   "title": "condor MC/DC report",
   "type": "object",
   "required": ["schema_version", "tool", "backend", "threshold", "passed", "totals", "diagnostics", "files"],

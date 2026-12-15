@@ -22,7 +22,7 @@ Use any of these options to make the CMake module available.
 === "Clone"
 
     ```sh
-    git clone https://github.com/paulcorbineau/condor /path/to/condor
+    git clone https://github.com/pcorbineau/condor /path/to/condor
     ```
 
     ```cmake title="CMakeLists.txt"
@@ -44,7 +44,7 @@ Use any of these options to make the CMake module available.
 
     ```cmake title="CMakeLists.txt"
     include(FetchContent)
-    FetchContent_Declare(condor GIT_REPOSITORY https://github.com/paulcorbineau/condor GIT_TAG main)
+    FetchContent_Declare(condor GIT_REPOSITORY https://github.com/pcorbineau/condor GIT_TAG main)
     FetchContent_MakeAvailable(condor)
     list(APPEND CMAKE_MODULE_PATH ${condor_SOURCE_DIR}/cmake)
     include(Condor)
