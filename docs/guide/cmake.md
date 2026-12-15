@@ -3,10 +3,15 @@
 ## Loading the module
 
 ```cmake
-list(APPEND CMAKE_MODULE_PATH <condor>/cmake)
-include(Condor)
-# or: find_package(Condor) with -DCondor_DIR=<condor>/cmake
+include(FetchContent)
+FetchContent_Declare(condor
+  GIT_REPOSITORY https://github.com/pcorbineau/condor.git
+  GIT_TAG        main          # pin a release tag once available
+  GIT_SHALLOW    TRUE)
+FetchContent_MakeAvailable(condor)
 ```
+
+Other options, such as `add_subdirectory`, `find_package(Condor)` and `include(Condor)`, are described in [Installation](../getting-started/installation.md#get-condor).
 
 ## `CONDOR_ENABLE`
 

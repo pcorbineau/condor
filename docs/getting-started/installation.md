@@ -19,9 +19,31 @@ Condor looks for the LLVM tools next to the compiler, then through `xcrun` on ma
 
 ## Get Condor
 
-Use any of these options to make the CMake module available.
+Condor still needs Python ≥ 3.9 on the machine, because its CMake targets run Python.
 
-=== "Clone"
+=== "FetchContent (recommended)"
+
+    ```cmake title="CMakeLists.txt"
+    include(FetchContent)
+    FetchContent_Declare(condor
+      GIT_REPOSITORY https://github.com/pcorbineau/condor.git
+      GIT_TAG        main          # pin a release tag once available
+      GIT_SHALLOW    TRUE)
+    FetchContent_MakeAvailable(condor)
+    ```
+
+    After `FetchContent_MakeAvailable`, the Condor functions are available everywhere in your project.
+
+    - `GIT_SHALLOW TRUE` downloads only the latest snapshot. It needs a branch or tag in `GIT_TAG`; for a commit hash, use `GIT_SHALLOW FALSE`.
+    - To use a local checkout instead of downloading, configure with `-DFETCHCONTENT_SOURCE_DIR_CONDOR=/path/to/condor`.
+
+=== "add_subdirectory"
+
+    ```cmake title="CMakeLists.txt"
+    add_subdirectory(/path/to/condor ${CMAKE_BINARY_DIR}/_condor)
+    ```
+
+=== "CMAKE_MODULE_PATH"
 
     ```sh
     git clone https://github.com/pcorbineau/condor /path/to/condor
@@ -40,16 +62,6 @@ Use any of these options to make the CMake module available.
 
     ```sh
     cmake -S . -B build-mcdc -DCondor_DIR=/path/to/condor/cmake -DCONDOR_ENABLE=ON
-    ```
-
-=== "FetchContent"
-
-    ```cmake title="CMakeLists.txt"
-    include(FetchContent)
-    FetchContent_Declare(condor GIT_REPOSITORY https://github.com/pcorbineau/condor GIT_TAG main)
-    FetchContent_MakeAvailable(condor)
-    list(APPEND CMAKE_MODULE_PATH ${condor_SOURCE_DIR}/cmake)
-    include(Condor)
     ```
 
 ## Command-line tool (optional)
