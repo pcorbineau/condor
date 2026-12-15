@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "condor-mcdc"
-version = "0.2.0"
+version = "0.3.0"
 description = "Condor (CONdition DecisiOn Reporter): MC/DC-driven development for C/C++ with CMake"
 readme = "README.md"
 license = "MIT"

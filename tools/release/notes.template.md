@@ -1,3 +1,7 @@
+$changes
+
+## Install
+
 Use this release from CMake (only the files needed to run condor, $size):
 
 ```cmake
