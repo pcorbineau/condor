@@ -383,8 +383,10 @@ def _file_page(report, f, back=None):
             code = _code(f.abs_path, ln, text)
         lines.append(_t("source_line", cls=status_by_line.get(ln, ""), ln=ln, code=code))
         lines += [_decision_block(r, report, test_files) for r in by_end.get(ln, [])]
-    body = _t("file", path=e(f.path), stats=_stats(f.totals, report.threshold,
-                                                 f.totals.percent + 1e-9 >= report.threshold),
+    stats = _stats(f.totals, report.threshold, f.totals.percent + 1e-9 >= report.threshold)
+    if f.untested:
+        stats = _t("untested")
+    body = _t("file", path=e(f.path), stats=stats,
               lines="\n".join(lines), test_files=_test_files(report, test_files))
     return _page(report, f"condor · {f.path}", body, "../", back)
 
@@ -418,10 +420,14 @@ def write(report, out_dir: Path, back: tuple[str, str] | None = None) -> Path:
         name = _file_page_name(f.path)
         (out_dir / "files" / name).write_text(_file_page(report, f, back), encoding="utf-8")
         t = f.totals
+        if f.untested:
+            rows.append(_t("index_row", href=name, path=e(f.path), decisions="-", conditions="-",
+                           bar=_bar(0), percent="untested"))
+            continue
         rows.append(_t("index_row", href=name, path=e(f.path),
                        decisions=f"{t.decisions_covered} / {t.decisions}",
                        conditions=f"{t.conditions_covered} / {t.conditions}",
-                       bar=_bar(t.percent), percent=f"{t.percent:.1f}"))
+                       bar=_bar(t.percent), percent=f"{t.percent:.1f}%"))
     t = report.totals
     body = _t("index", stats=_stats(t, report.threshold, report.passed), diagnostics=_diags(report),
               rows="\n".join(rows), decisions=f"{t.decisions_covered} / {t.decisions}",

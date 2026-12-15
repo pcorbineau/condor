@@ -60,8 +60,9 @@ def to_dict(report, include_all: bool = False) -> dict:
     for f in report.files:
         decs = [decision_json(r) for r in f.results
                 if include_all or r.status in ("partial", "not_reached")]
-        if decs or include_all:
-            files.append({"path": f.path, "totals": f.totals.to_json(), "decisions": decs})
+        if decs or include_all or f.untested:
+            files.append({"path": f.path, "untested": f.untested, "totals": f.totals.to_json(),
+                          "decisions": decs})
     return {
         "schema_version": SCHEMA_VERSION,
         "tool": {"name": "condor", "version": __version__},

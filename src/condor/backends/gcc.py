@@ -27,7 +27,7 @@ def clean(m):
             pass
 
 
-def collect(m, diags, attribution: bool = True):
+def collect(m, diags, attribution: bool = True, used: set | None = None):
     gcov = require_tool(m.tools.get("gcov", ""), "gcov")
     gcdas = sorted(str(p) for p in Path(m.binary_dir).rglob("*.gcda"))
     # .gcno files of code that never ran have no .gcda; gcov then reports it
@@ -54,6 +54,8 @@ def collect(m, diags, attribution: bool = True):
             line = line.strip()
             if line.startswith("{"):
                 _parse(json.loads(line), table, single=m.decisions == "all")
+    if used is not None:
+        used |= table.used
     return table.decisions()
 
 
@@ -66,6 +68,8 @@ def _parse(doc, table: DecisionTable, single=False):
         rel = table.rel(filename)
         if rel is None:
             continue
+        if any(int(ln.get("count", 0)) > 0 for ln in f.get("lines", [])):
+            table.used.add(sources.normalize(filename))
         for ln in f.get("lines", []):
             for k, c in enumerate(ln.get("conditions", []) or []):
                 n = int(c.get("count", 0)) // 2

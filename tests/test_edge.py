@@ -66,6 +66,19 @@ class EdgeCases(unittest.TestCase):
             self.assertEqual(report["totals"]["conditions"], 9)
             self.assertFalse(report["passed"])
 
+    def test_unused_headers_are_reported(self):
+        """Headers of a header-only target that no test runs are listed as
+        untested and fail the check; declarations-only headers are not."""
+        for report in self.each_compiler("unused-header"):
+            got = {f["path"]: f for f in report["files"]}
+            untested = {p for p, f in got.items() if f.get("untested")}
+            self.assertEqual(untested, {"include/hdr/unused.hpp",
+                                        "include/hdr/included_not_called.hpp"})
+            self.assertNotIn("include/hdr/types.hpp", got)
+            self.assertEqual(report["totals"]["files_untested"], 2)
+            self.assertIn("CONDOR_UNTESTED_FILE", {d["code"] for d in report["diagnostics"]})
+            self.assertFalse(report["passed"])
+
     def test_header_code_is_tracked(self):
         """Templates, constexpr (runtime calls), inline functions, class
         methods, lambdas and macros defined in headers are measured."""

@@ -113,6 +113,20 @@ def suppression(path: str, line: int, end_line: int) -> tuple[bool, str | None]:
     return False, None
 
 
+_COMMENT_RE = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
+_BODY_RE = re.compile(r"\)\s*(?:const|volatile|noexcept(?:\([^()]*\))?|override|final|mutable|"
+                      r"&&?|->\s*[\w:<>,*&\s]+?|\s)*\{")
+
+
+def has_code(path: str) -> bool:
+    """Whether the file defines a function body (declarations, types and
+    constants alone produce no coverage data)."""
+    data = read_bytes(path)
+    if data is None:
+        return False
+    return _BODY_RE.search(_COMMENT_RE.sub(" ", _decode(data))) is not None
+
+
 _FUNC_RE = re.compile(r"([A-Za-z_]\w*)\s*\(")
 _NOT_FUNCS = {"if", "while", "for", "switch", "return", "sizeof", "catch", "decltype",
               "static_assert", "alignof", "noexcept", "defined"}

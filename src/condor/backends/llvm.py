@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 from . import DecisionTable, require_tool
-from .. import cases as cases_mod, diagnostics as dg
+from .. import cases as cases_mod, diagnostics as dg, sources
 from ..diagnostics import CondorError, EXIT_UNSUPPORTED
 
 BRANCH_KIND = 4
@@ -27,7 +27,7 @@ def _safe(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_]", "_", name)
 
 
-def collect(m, diags, attribution: bool = True):
+def collect(m, diags, attribution: bool = True, used: set | None = None):
     profdata_tool = require_tool(m.tools.get("llvm_profdata", ""), "llvm-profdata")
     cov_tool = require_tool(m.tools.get("llvm_cov", ""), "llvm-cov")
 
@@ -100,6 +100,8 @@ def collect(m, diags, attribution: bool = True):
                       single=m.decisions == "all")
 
     decisions = table.decisions()
+    if used is not None:
+        used |= table.used
     if objects and not decisions and not diags.has_errors:
         seen = (f"llvm-cov exported {stats['files']} file(s), {stats['files_with_mcdc']} with "
                 f"MC/DC records ({stats['records']} record(s))")
@@ -125,6 +127,8 @@ def _parse_export(data, table: DecisionTable, test, stats, single=False):
             rel = table.rel(filename)
             if rel is None:
                 continue
+            if stats is not None and any(len(sg) > 3 and sg[3] and sg[2] for sg in f.get("segments", [])):
+                table.used.add(sources.normalize(filename))
             records = records or []
             branches = [b for b in f.get("branches", []) if len(b) >= 9]
             for rec in records:

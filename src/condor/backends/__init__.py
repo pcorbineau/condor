@@ -30,6 +30,8 @@ class DecisionTable:
     def __init__(self, manifest):
         self.m = manifest
         self.items: dict = {}
+        # Normalized paths of in-scope files with code that ran in some test.
+        self.used: set = set()
         self.scopes = [sources.normalize(p) for p in getattr(manifest, "scopes", [])]
         # Why files were skipped, reported when no decision is found.
         self.skipped = {"outside source dir": set(), "build dir": set(),
