@@ -42,9 +42,35 @@ FAIL: 33.33% (threshold 100%)
 
 To share it or save it as a CI artifact, copy the whole `html/` folder. `index.html` doesn't work on its own.
 
-- **Index page**: a table of files with percentage bars, the PASS/FAIL result, and a diagnostics panel.
-- **File pages**: the full source with decisions highlighted and conditions colored. Each decision has
-  a collapsible section with its truth table, the tests that reached it, the missing gaps, and the reasons for any infeasible conditions.
+### Index page
+
+Summary cards (MC/DC %, conditions, decisions, missing), PASS/FAIL, diagnostics, and a file table with coverage bars.
+It follows the system's light or dark theme.
+
+![HTML index](../assets/html-index.png)
+
+### File pages
+
+The full source, with decisions highlighted and conditions underlined in their status color. Each decision opens a card with these sections:
+
+![HTML file page](../assets/html-file.png)
+
+**Decision graph**: a binary decision diagram of the expression. Condor draws it only when it could parse the expression.
+
+- Each node is a condition, colored green when covered, red when missing, and dimmed when infeasible.
+- **T** arcs leave from the top of a node and **F** arcs from the bottom. Each arc leads to the next condition that's evaluated, or to the `true`/`false` outcome.
+- **Solid green** arcs were taken by at least one test. **Dashed red** arcs were never taken. **Grey** arcs mean unknown, which is always the case with GCC.
+
+A dashed red arc is a branch your tests never take.
+
+**Tested inputs**: one row per input combination that ran (`#1`, `#2`, ...), with T/F/- for each condition, the outcome, and the tests that used it.
+
+**Tests to add**: one row per suggested test. The cell for the condition it covers is highlighted. The row also shows the expected outcome and what the test pairs with:
+
+| Pairs with | Meaning |
+|---|---|
+| `C1 ↔ #2` | Together with tested input #2, this test shows that C1 matters |
+| `C4 ↔ + C3` | Pairs with the test suggested for C3 (add both) |
 
 ## JSON
 
