@@ -1,5 +1,5 @@
-// Deliberately incomplete: the && decision has full MC/DC, but with
-// DECISIONS all condor asks for a number that is not a multiple of 5.
+// Deliberately incomplete: the && decision has full MC/DC,
+// single-condition decisions are measured (the default), so condor asks for a number that is not a multiple of 5.
 #include <cstdio>
 
 #include "fizzbuzz.hpp"

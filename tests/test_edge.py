@@ -106,7 +106,7 @@ class EdgeCases(unittest.TestCase):
             self.assertEqual(reached, {"test_big"} if report["backend"] == "clang" else set())
 
     def test_single_conditions(self):
-        """DECISIONS all: 1-condition decisions are measured, so the never-false
+        """DECISIONS all (default): 1-condition decisions are measured, so the never-false
         `n % 5 == 0` is a gap even though the && decision is fully covered."""
         for report in self.each_compiler("single-conditions"):
             self.assertEqual(report["totals"]["decisions"], 3)
@@ -119,8 +119,8 @@ class EdgeCases(unittest.TestCase):
             if report["backend"] == "clang":
                 self.assertEqual(gap["gaps"][0]["need"], {"C1": False})
 
-    def test_single_conditions_off_by_default(self):
-        """DECISIONS multi (default): only the && decision is reported."""
+    def test_single_conditions_multi(self):
+        """DECISIONS multi: only the && decision is reported."""
         for report in self.each_compiler("single-conditions", ["-DCONDOR_DECISIONS=multi"]):
             self.assertEqual(report["totals"]["conditions"], 2)
             self.assertTrue(report["passed"])

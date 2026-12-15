@@ -5,7 +5,7 @@
 #   include(Condor)                 # or find_package(Condor)
 #   condor_setup([THRESHOLD <pct>] [COMPILER auto|clang|gcc]
 #                [EXCLUDE <glob>...] [REPORTS terminal json html]
-#                [DECISIONS multi|all] [ON_UNSUPPORTED FATAL|WARN])
+#                [DECISIONS all|multi] [ON_UNSUPPORTED FATAL|WARN])
 #   condor_instrument(<target>... [CONSUMERS])   # INTERFACE (header-only) targets supported
 #   condor_add_test(<target> [NAME <name>] [ARGS <arg>...] [WORKING_DIRECTORY <dir>])
 #
@@ -192,7 +192,7 @@ function(condor_setup)
     set(ARG_REPORTS terminal)
   endif()
   if(NOT ARG_DECISIONS)
-    set(ARG_DECISIONS multi)
+    set(ARG_DECISIONS all)
   endif()
   if(NOT ARG_DECISIONS MATCHES "^(multi|all)$")
     _condor_msg(FATAL_ERROR "condor_setup: DECISIONS must be multi or all, got '${ARG_DECISIONS}'.")
