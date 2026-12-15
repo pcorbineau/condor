@@ -1,0 +1,34 @@
+<div class="condor-term" markdown="0">
+<div class="condor-term__bar"><span></span><span></span><span></span><em>terminal</em></div>
+<pre class="condor-term__body"><span class="t-prompt">$</span> <span class="t-cmd">cmake --build --preset mcdc</span>
+<span class="t-b">condor - MC/DC report (Clang 22.1.2)</span>
+
+<span class="t-b">src/access.c:5:9</span>  <span class="t-yellow">partial</span>  1/4 conditions
+  <span class="t-d">    5 |</span>     if (<span class="t-b"><span class="t-red">!u-&gt;locked</span></span> &amp;&amp; (<span class="t-b"><span class="t-green">u-&gt;is_admin</span></span> || (<span class="t-b"><span class="t-red">u-&gt;is_owner</span></span> &amp;&amp; <span class="t-b"><span class="t-red">u-&gt;has_share</span></span>))) {
+          <span class="t-red">C1 !u-&gt;locked</span>   <span class="t-green">C2 u-&gt;is_admin</span>   <span class="t-red">C3 u-&gt;is_owner</span>   <span class="t-red">C4 u-&gt;has_share</span>
+
+<span class="t-d">          C1  C2  C3  C4  outcome</span>
+    <span class="t-d">#1  </span>  <span class="t-cyan">T</span>   <span class="t-magenta">F</span>   <span class="t-magenta">F</span>   <span class="t-d">-</span>   false    <span class="t-d">test_access</span>
+    <span class="t-d">#2  </span>  <span class="t-cyan">T</span>   <span class="t-cyan">T</span>   <span class="t-d">-</span>   <span class="t-d">-</span>   true     <span class="t-d">test_access</span>
+    <span class="t-red">+ C1</span>  <span class="t-b"><span class="t-red">F</span></span>   <span class="t-d">-</span>   <span class="t-d">-</span>   <span class="t-d">-</span>   false    <span class="t-d">pairs with #2</span>
+    <span class="t-red">+ C3</span>  <span class="t-cyan">T</span>   <span class="t-magenta">F</span>   <span class="t-b"><span class="t-red">T</span></span>   <span class="t-cyan">T</span>   true     <span class="t-d">pairs with #1</span>
+    <span class="t-red">+ C4</span>  <span class="t-cyan">T</span>   <span class="t-magenta">F</span>   <span class="t-cyan">T</span>   <span class="t-b"><span class="t-red">F</span></span>   false    <span class="t-d">pairs with + C3</span>
+<span class="t-d">    2 tested, MC/DC needs at least 5</span>
+
+<span class="t-b">src/access.c:13:12</span>  <span class="t-yellow">partial</span>  1/4 conditions
+  <span class="t-d">   13 |</span>     return <span class="t-b"><span class="t-green">length &gt;= 12</span></span> || (<span class="t-b"><span class="t-red">length &gt;= 8</span></span> &amp;&amp; <span class="t-b"><span class="t-red">has_digit</span></span> &amp;&amp; <span class="t-b"><span class="t-red">has_symbol</span></span>);
+          <span class="t-green">C1 length &gt;= 12</span>   <span class="t-red">C2 length &gt;= 8</span>   <span class="t-red">C3 has_digit</span>   <span class="t-red">C4 has_symbol</span>
+
+<span class="t-d">          C1  C2  C3  C4  outcome</span>
+    <span class="t-d">#1  </span>  <span class="t-magenta">F</span>   <span class="t-magenta">F</span>   <span class="t-d">-</span>   <span class="t-d">-</span>   false    <span class="t-d">test_access</span>
+    <span class="t-d">#2  </span>  <span class="t-cyan">T</span>   <span class="t-d">-</span>   <span class="t-d">-</span>   <span class="t-d">-</span>   true     <span class="t-d">test_access</span>
+    <span class="t-red">+ C2</span>  <span class="t-magenta">F</span>   <span class="t-b"><span class="t-red">T</span></span>   <span class="t-cyan">T</span>   <span class="t-cyan">T</span>   true     <span class="t-d">pairs with #1</span>
+    <span class="t-red">+ C3</span>  <span class="t-magenta">F</span>   <span class="t-cyan">T</span>   <span class="t-b"><span class="t-red">F</span></span>   <span class="t-d">-</span>   false    <span class="t-d">pairs with + C2</span>
+    <span class="t-red">+ C4</span>  <span class="t-magenta">F</span>   <span class="t-cyan">T</span>   <span class="t-cyan">T</span>   <span class="t-b"><span class="t-red">F</span></span>   false    <span class="t-d">pairs with + C2</span>
+<span class="t-d">    2 tested, MC/DC needs at least 5</span>
+
+<span class="t-b">File          Decisions  Conditions    MC/DC</span>
+src/access.c        0/2         2/8   25.00%
+<span class="t-b">TOTAL               0/2         2/8   25.00%</span>
+<span class="t-red">FAIL: 25.00% (threshold 100%)</span></pre>
+</div>
