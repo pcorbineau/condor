@@ -121,7 +121,7 @@ def _markers(path: str) -> dict:
 
 def suppression(path: str, line: int, end_line: int) -> tuple[bool, str | None]:
     """Whether lines line..end_line are suppressed, and why:
-    - `condor-ignore[: reason]` on one of the lines, or on the line above;
+    - `condor-ignore[: reason]` on one of the lines;
     - `condor-ignore-nextline[: reason]` on the line above;
     - inside a `condor-ignore-begin[: reason]` ... `condor-ignore-end` block."""
     marks = _markers(path)
@@ -131,7 +131,7 @@ def suppression(path: str, line: int, end_line: int) -> tuple[bool, str | None]:
         if ln in marks and marks[ln][0] == "":
             return True, marks[ln][1]
     above = marks.get(line - 1)
-    if above and above[0] in ("", "-nextline"):
+    if above and above[0] == "-nextline":
         return True, above[1]
     opened = []
     for ln in sorted(k for k in marks if k <= end_line):
