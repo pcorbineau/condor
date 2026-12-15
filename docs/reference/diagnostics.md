@@ -17,6 +17,9 @@ Diagnostics appear in the terminal banner as `[level] CODE: message` followed by
 | `CONDOR_SUPPRESSION_NO_REASON` | `condor-ignore` was used without a reason | Write `// condor-ignore: <reason>` |
 | `CONDOR_NO_TEST_CASES` | Info: the Catch2/GoogleTest test cases of a test couldn't be listed, so it's reported as a whole executable | Results are still correct; only per-test-case details are missing. Check that the test runs, or set `FRAMEWORK none` |
 | `CONDOR_NO_TEST_ATTRIBUTION` | Info: the GCC backend can't match coverage to individual tests, so the report has no "reached by" information | Use Clang if you need it. Otherwise you can ignore this diagnostic |
+| `CONDOR_UNINSTANTIATED_TEMPLATE` | Warning (fails `condor-check`): template functions of instrumented targets are never instantiated by a test, so the compiler emitted no code for them | Instantiate and call them from a test, remove them, or suppress them with `condor-ignore-nextline` above `template <...>`. See [Template functions](../guide/cmake.md#template-functions) |
+| `CONDOR_TEMPLATES_FALLBACK` | Warning: `TEMPLATES clang_ast` couldn't run (no Clang, no `compile_commands.json`, or a translation unit failed to parse); the source scan was used | Install Clang, use a Ninja/Makefile generator, or set `TEMPLATES source` |
+| `CONDOR_TEMPLATES_SLOW` | Warning: `TEMPLATES clang_ast` parses every translation unit with Clang on each run | Expected with `clang_ast`. Use `TEMPLATES source` (default) for fast runs |
 | `CONDOR_GIT_FAILED` | `--since` couldn't run git or resolve the ref | Fetch the ref (`git fetch origin main`; in CI, use `fetch-depth: 0`) |
 
 ## Exit codes

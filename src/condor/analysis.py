@@ -228,6 +228,35 @@ def filter_since(decisions, changes):
     return out
 
 
+def unsuppressed_templates(templates, decisions):
+    """Templates not exempted by a condor-ignore comment (see
+    sources.suppression) on their declaration; the decisions of exempted ones
+    are suppressed."""
+    out = []
+    for b in templates:
+        found, reason = sources.suppression(b.path, b.decl_line or b.line, b.end_line)
+        if not found:
+            out.append(b)
+            continue
+        for d in decisions:
+            if (d.suppressed is None and b.line <= d.line <= b.end_line
+                    and sources.normalize(d.abs_path) == sources.normalize(b.path)):
+                d.suppressed = reason or ""
+    return out
+
+
+def filter_templates_since(m, templates, changes):
+    out = []
+    for b in templates:
+        rel = sources.relative_to(b.path, m.source_dir)
+        if rel not in changes:
+            continue
+        lines = changes[rel]
+        if lines is None or any(ln in lines for ln in range(b.line, b.end_line + 1)):
+            out.append(b)
+    return out
+
+
 def untested_files(m, decisions, used, changes=None):
     """{rel: abs} of tracked files with code that no test ran and no decision
     reported (e.g. a header no test includes)."""
@@ -247,12 +276,24 @@ def untested_files(m, decisions, used, changes=None):
     return out
 
 
-def build_report(m, decisions, diags, threshold, test_cases=None, untested=None) -> Report:
+def build_report(m, decisions, diags, threshold, test_cases=None, untested=None,
+                 templates=None) -> Report:
     by_file = defaultdict(list)
     for d in decisions:
         by_file[(d.file, d.abs_path)].append(analyze(d))
     for rel, abs_path in (untested or {}).items():
         by_file.setdefault((rel, abs_path), [])
+    # An untested file is already reported as a whole.
+    untested_paths = {sources.normalize(p) for p in (untested or {}).values()}
+    templates = [b for b in templates or [] if sources.normalize(b.path) not in untested_paths]
+    by_path = defaultdict(list)
+    for b in templates:
+        by_path[sources.normalize(b.path)].append(b)
+    known = {sources.normalize(a) for _r, a in by_file}
+    for b in templates:
+        if sources.normalize(b.path) not in known:
+            known.add(sources.normalize(b.path))
+            by_file[(sources.relative_to(b.path, m.source_dir), b.path)] = []
     files = []
     totals = Totals()
     for (rel, abs_path), results in sorted(by_file.items()):
@@ -260,17 +301,27 @@ def build_report(m, decisions, diags, threshold, test_cases=None, untested=None)
         for r in results:
             t.add(r)
             totals.add(r)
-        f = FileResult(rel, abs_path, results, t, untested=not results)
+        f = FileResult(rel, abs_path, results, t, untested=bool(untested and rel in untested),
+                       uninstantiated=by_path.get(sources.normalize(abs_path), []))
         if f.untested:
             t.files_untested = 1
             totals.files_untested += 1
+        t.templates_uninstantiated = len(f.uninstantiated)
+        totals.templates_uninstantiated += t.templates_uninstantiated
         files.append(f)
     if untested:
         names = sorted(untested)
-        shown = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
         diags.warning(dg.UNTESTED_FILE,
-                      f"{len(names)} file(s) of instrumented targets are not used by any test: {shown}.",
+                      f"{len(names)} file(s) of instrumented targets are not used by any test:",
+                      items=[(n, None) for n in names],
                       hint="Include and call this code from a test, remove it, or list it in "
                            "condor_setup(EXCLUDE ...).")
+    if templates:
+        diags.warning(dg.UNINSTANTIATED_TEMPLATE,
+                      f"{len(templates)} template function(s) are never instantiated by a test:",
+                      items=[(b.name, f"{sources.relative_to(b.path, m.source_dir)}:{b.decl_line or b.line}")
+                             for b in templates],
+                      hint="Instantiate and call them from a test, remove them, or put "
+                           "`// condor-ignore-nextline: <why>` above `template <...>`.")
     return Report(files, totals, threshold, list(diags), m.compiler, m.backend,
                   str(m.source_dir), test_cases or {})

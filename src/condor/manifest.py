@@ -37,6 +37,8 @@ class Manifest:
     threshold: float
     # "multi": decisions with 2+ conditions; "all": single conditions too.
     decisions: str
+    # Template function finder: source | clang_ast | off.
+    templates: str
     exclude: list
     reports: list
     instrumented: list
@@ -91,6 +93,7 @@ def load_manifest(path: str | Path | None) -> Manifest:
         tools=data.get("tools", {}),
         threshold=float(data.get("threshold", 100)),
         decisions=data.get("decisions", "multi"),
+        templates=data.get("templates", "source"),
         exclude=list(data.get("exclude", [])),
         reports=list(data.get("reports", ["terminal"])),
         instrumented=list(data.get("instrumented", [])),

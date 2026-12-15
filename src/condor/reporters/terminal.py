@@ -170,6 +170,14 @@ def render_decision(r, st, arrow, report=None) -> list[str]:
     return lines
 
 
+def _inline_code(text, colorf, st):
+    """text in colorf, with `code spans` highlighted (backticks kept without color)."""
+    parts = text.split("`")
+    if len(parts) % 2 == 0 or not st.on:
+        return colorf(text)
+    return "".join(st.cyan(p) if i % 2 else colorf(p) for i, p in enumerate(parts) if p)
+
+
 def render(report, stream=None, color: bool | None = None, include_all: bool = False) -> str:
     stream = stream or sys.stdout
     st = _Style(use_color(stream, color))
@@ -184,7 +192,9 @@ def render(report, stream=None, color: bool | None = None, include_all: bool = F
         out.append("")
         for x in report.diagnostics:
             colorf = st.red if x.level == "error" else (st.yellow if x.level == "warning" else st.dim)
-            out.append(colorf(f"[{x.level}] {x.code}: {x.message}"))
+            out.append(colorf(f"[{x.level}] {x.code}: ") + _inline_code(x.message, colorf, st))
+            for code, loc in x.items or []:
+                out.append(f"    - {st.cyan(code)}" + (f"  {st.dim(loc)}" if loc else ""))
             if x.hint:
                 out.append(st.dim(f"    hint: {x.hint}"))
 
@@ -221,11 +231,15 @@ def render(report, stream=None, color: bool | None = None, include_all: bool = F
         extra.append(f"{t.suppressed} suppressed decision(s)")
     if t.files_untested:
         extra.append(f"{t.files_untested} file(s) not used by any test")
+    if t.templates_uninstantiated:
+        extra.append(f"{t.templates_uninstantiated} template function(s) never instantiated")
     if extra:
         out.append(st.dim("(" + "; ".join(extra) + ")"))
     reasons = []
     if t.files_untested and report.threshold > 0:
         reasons.append(f"{t.files_untested} untested file(s)")
+    if t.templates_uninstantiated and report.threshold > 0:
+        reasons.append(f"{t.templates_uninstantiated} uninstantiated template(s)")
     if any(x.level == "error" for x in report.diagnostics):
         reasons.append("errors")
     verdict = (st.green(f"PASS: {t.percent:.2f}% >= {report.threshold:g}%") if report.passed

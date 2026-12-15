@@ -5,7 +5,8 @@
 #   include(Condor)                 # or find_package(Condor)
 #   condor_setup([THRESHOLD <pct>] [COMPILER auto|clang|gcc]
 #                [EXCLUDE <glob>...] [REPORTS terminal json html]
-#                [DECISIONS all|multi] [ON_UNSUPPORTED FATAL|WARN])
+#                [DECISIONS all|multi] [TEMPLATES source|clang_ast|off]
+#                [ON_UNSUPPORTED FATAL|WARN])
 #   condor_instrument(<target>... [CONSUMERS])   # INTERFACE (header-only) targets supported
 #   condor_add_test(<target> [NAME <name>] [ARGS <arg>...] [WORKING_DIRECTORY <dir>])
 #
@@ -168,7 +169,7 @@ endfunction()
 # --------------------------------------------------------------------------
 
 function(condor_setup)
-  cmake_parse_arguments(PARSE_ARGV 0 ARG "" "THRESHOLD;COMPILER;ON_UNSUPPORTED;DECISIONS" "EXCLUDE;REPORTS")
+  cmake_parse_arguments(PARSE_ARGV 0 ARG "" "THRESHOLD;COMPILER;ON_UNSUPPORTED;DECISIONS;TEMPLATES" "EXCLUDE;REPORTS")
 
   if(NOT CONDOR_ENABLE)
     set_property(GLOBAL PROPERTY CONDOR_ACTIVE FALSE)
@@ -199,6 +200,12 @@ function(condor_setup)
   endif()
   if(NOT ARG_DECISIONS MATCHES "^(multi|all)$")
     _condor_msg(FATAL_ERROR "condor_setup: DECISIONS must be multi or all, got '${ARG_DECISIONS}'.")
+  endif()
+  if(NOT DEFINED ARG_TEMPLATES)
+    set(ARG_TEMPLATES source)
+  endif()
+  if(NOT ARG_TEMPLATES MATCHES "^(source|clang_ast|off)$")
+    _condor_msg(FATAL_ERROR "condor_setup: TEMPLATES must be source, clang_ast or off, got '${ARG_TEMPLATES}'.")
   endif()
 
   find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
@@ -300,6 +307,24 @@ function(condor_setup)
     endif()
   endif()
 
+  # Clang parses the sources to find template functions nobody instantiates.
+  set(clang "")
+  if(supported AND ARG_TEMPLATES STREQUAL "clang_ast")
+    if(family STREQUAL "clang" AND NOT CMAKE_${main_lang}_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+      set(clang "${_CONDOR_COMPILER_PATH}")
+    else()
+      unset(_condor_clang CACHE)
+      find_program(_condor_clang NAMES clang++ clang NO_CACHE)
+      set(clang "${_condor_clang}")
+    endif()
+    if(NOT clang)
+      _condor_msg(WARNING "TEMPLATES clang_ast: clang not found; the source scan is used instead.")
+    else()
+      _condor_msg(WARNING "TEMPLATES clang_ast is SLOW: every condor run parses all translation "
+                          "units with clang (about 1 s each). Use TEMPLATES source (default) for fast runs.")
+    endif()
+  endif()
+
   list(REMOVE_DUPLICATES hints)
   list(JOIN reasons "\n  " reason_text)
   list(JOIN hints "\n  " hint_text)
@@ -335,11 +360,12 @@ function(condor_setup)
   endif()
   set(J_THRESHOLD "${ARG_THRESHOLD}")
   set(J_DECISIONS "${ARG_DECISIONS}")
+  set(J_TEMPLATES "${ARG_TEMPLATES}")
   _condor_json_list(J_EXCLUDE ${ARG_EXCLUDE})
   _condor_json_list(J_REPORTS ${ARG_REPORTS})
   foreach(pair IN ITEMS
       "REASON|${reason_text}" "HINT|${hint_text}" "FAMILY|${family}"
-      "LLVM_COV|${llvm_cov}" "LLVM_PROFDATA|${llvm_profdata}" "GCOV|${gcov}"
+      "LLVM_COV|${llvm_cov}" "LLVM_PROFDATA|${llvm_profdata}" "GCOV|${gcov}" "CLANG|${clang}"
       "CID|${CMAKE_${lang0}_COMPILER_ID}" "CVER|${CMAKE_${lang0}_COMPILER_VERSION}"
       "CPATH|${CMAKE_${lang0}_COMPILER}" "SRC|${CMAKE_SOURCE_DIR}" "BIN|${CMAKE_BINARY_DIR}"
       "CDIR|${condor_dir}" "CTEST|${CMAKE_CTEST_COMMAND}")
@@ -349,8 +375,8 @@ function(condor_setup)
     string(SUBSTRING "${pair}" ${bar} -1 value)
     _condor_json_escape(J_${key} "${value}")
   endforeach()
-  foreach(key IN ITEMS SUPPORTED THRESHOLD DECISIONS EXCLUDE REPORTS REASON HINT FAMILY LLVM_COV
-                       LLVM_PROFDATA GCOV CID CVER CPATH SRC BIN CDIR CTEST)
+  foreach(key IN ITEMS SUPPORTED THRESHOLD DECISIONS TEMPLATES EXCLUDE REPORTS REASON HINT FAMILY LLVM_COV
+                       LLVM_PROFDATA GCOV CLANG CID CVER CPATH SRC BIN CDIR CTEST)
     set_property(GLOBAL PROPERTY CONDOR_J_${key} "${J_${key}}")
   endforeach()
 
@@ -430,6 +456,9 @@ function(condor_instrument)
       endif()
       target_link_options(${t} PUBLIC ${link})
     endif()
+    if(NOT type STREQUAL "INTERFACE_LIBRARY")
+      set_property(TARGET ${t} PROPERTY EXPORT_COMPILE_COMMANDS ON)
+    endif()
     set_property(GLOBAL APPEND PROPERTY CONDOR_INSTRUMENTED ${t})
   endforeach()
 endfunction()
@@ -480,6 +509,8 @@ function(condor_add_test target)
   # the profiling runtime even when nothing propagates it.
   get_property(link GLOBAL PROPERTY CONDOR_LINK_FLAGS)
   target_link_options(${target} PRIVATE ${link})
+  # Tests instantiate the templates: their sources are parsed (TEMPLATES).
+  set_property(TARGET ${target} PROPERTY EXPORT_COMPILE_COMMANDS ON)
 
   _condor_json_escape(J_NAME "${ARG_NAME}")
   _condor_json_escape(J_PDIR "${pdir}")
@@ -506,8 +537,8 @@ function(_condor_write_manifest)
   get_property(tests GLOBAL PROPERTY CONDOR_TESTS)
   get_property(targets GLOBAL PROPERTY CONDOR_TEST_TARGETS)
   get_property(instr GLOBAL PROPERTY CONDOR_INSTRUMENTED)
-  foreach(key IN ITEMS SUPPORTED THRESHOLD DECISIONS EXCLUDE REPORTS REASON HINT FAMILY LLVM_COV
-                       LLVM_PROFDATA GCOV CID CVER CPATH SRC BIN CDIR CTEST)
+  foreach(key IN ITEMS SUPPORTED THRESHOLD DECISIONS TEMPLATES EXCLUDE REPORTS REASON HINT FAMILY LLVM_COV
+                       LLVM_PROFDATA GCOV CLANG CID CVER CPATH SRC BIN CDIR CTEST)
     get_property(J_${key} GLOBAL PROPERTY CONDOR_J_${key})
   endforeach()
 

@@ -97,11 +97,40 @@ class EdgeCases(unittest.TestCase):
                          "open || (armed && badge)",             # class method
                          "a > 0 && b > 0"):                      # lambda
                 self.assertTrue(any(text in d for d in decisions), f"missing {text!r} in {decisions}")
-            # A template that is never instantiated generates no code.
-            self.assertFalse(any("a > 0 || b > 0" in d for d in decisions))
+            # A template that is never instantiated generates no code: its
+            # decisions come from the source, not reached.
+            [never] = [d for f in report["files"] for d in f["decisions"] if d["text"] == "a > 0 || b > 0"]
+            self.assertEqual(never["status"], "not_reached")
+            self.assertEqual(report["totals"]["templates_uninstantiated"], 1)
             # Test code is not reported, even though it is instrumented.
             self.assertNotIn("tests/test_mix.cpp", files(report))
 
+
+    def test_uninstantiated_templates(self):
+        """Template functions no test instantiates are listed and their
+        decisions reported as not reached, with both template finders."""
+        common = {"never_used", "twice", "Box::bad"}
+        for mode in ("clang_ast", "source"):
+            for report in self.each_compiler("templates", [f"-DTPL_TEMPLATES={mode}"]):
+                [f] = report["files"]
+                names = {t["name"] for t in f["uninstantiated_templates"]}
+                if mode == "clang_ast":     # exact: exact names, generic lambdas
+                    expected = common | {"Box::out_of_line", "Box::same", "lambda"}
+                else:
+                    expected = common | {"out_of_line", "same"}
+                self.assertEqual(names, expected)
+                self.assertEqual(report["totals"]["templates_uninstantiated"], len(expected))
+                self.assertIn("CONDOR_UNINSTANTIATED_TEMPLATE", {d["code"] for d in report["diagnostics"]})
+                status = {d["text"]: d["status"] for d in f["decisions"]}
+                self.assertEqual(status["a > 0 || b > 0"], "not_reached")
+                self.assertEqual(status["v == 0 || v == 1"], "not_reached")
+                # condor-ignore-nextline and condor-ignore-begin/end
+                for text in ("a && b", "a || !b", "!a && b"):
+                    self.assertNotIn(text, status)
+                self.assertEqual(report["totals"]["suppressed"], 3)
+                self.assertFalse(report["passed"])
+        for report in self.each_compiler("templates", ["-DTPL_TEMPLATES=off"]):
+            self.assertEqual(report["totals"]["templates_uninstantiated"], 0)
 
     def test_catch2_cases_are_named(self):
         """Catch2 executables run case by case (Clang): every tested input

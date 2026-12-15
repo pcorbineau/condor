@@ -131,6 +131,8 @@ class Totals:
     suppressed: int = 0
     # Files of instrumented targets whose code no test ran.
     files_untested: int = 0
+    # Template functions no test instantiated (no code, no coverage data).
+    templates_uninstantiated: int = 0
 
     @property
     def percent(self) -> float:
@@ -158,6 +160,7 @@ class Totals:
             "conditions_infeasible": self.conditions_infeasible,
             "suppressed": self.suppressed,
             "files_untested": self.files_untested,
+            "templates_uninstantiated": self.templates_uninstantiated,
             "percent": round(self.percent, 2),
         }
 
@@ -171,6 +174,8 @@ class FileResult:
     # No test ran any code of this file (e.g. a header nobody includes), so
     # its decisions are unknown.
     untested: bool = False
+    # template_bodies.Body of template functions no test instantiated.
+    uninstantiated: list = field(default_factory=list)
 
 
 @dataclass
@@ -187,7 +192,7 @@ class Report:
 
     @property
     def passed(self) -> bool:
-        if self.totals.files_untested and self.threshold > 0:
+        if (self.totals.files_untested or self.totals.templates_uninstantiated) and self.threshold > 0:
             return False
         return self.totals.percent + 1e-9 >= self.threshold and not any(
             d.level == "error" for d in self.diagnostics)

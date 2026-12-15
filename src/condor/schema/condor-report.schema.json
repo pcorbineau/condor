@@ -42,6 +42,19 @@
           "path": {"type": "string"},
           "untested": {"type": "boolean", "description": "No test ran any code of this file; its decisions are unknown."},
           "totals": {"$ref": "#/$defs/totals"},
+          "uninstantiated_templates": {
+            "type": "array",
+            "description": "Template functions no test instantiated: the compiler emitted no code for them.",
+            "items": {
+              "type": "object",
+              "required": ["name", "line", "end_line"],
+              "properties": {
+                "name": {"type": "string"},
+                "line": {"type": "integer"},
+                "end_line": {"type": "integer"}
+              }
+            }
+          },
           "decisions": {"type": "array", "items": {"$ref": "#/$defs/decision"}}
         }
       }
@@ -60,6 +73,7 @@
         "conditions_infeasible": {"type": "integer"},
         "suppressed": {"type": "integer"},
         "files_untested": {"type": "integer"},
+        "templates_uninstantiated": {"type": "integer"},
         "percent": {"type": "number"}
       }
     },
@@ -71,7 +85,16 @@
         "code": {"type": "string", "pattern": "^CONDOR_"},
         "message": {"type": "string"},
         "hint": {"type": "string"},
-        "target": {"type": "string"}
+        "target": {"type": "string"},
+        "items": {
+          "type": "array",
+          "description": "Things the message lists (files, functions), one per line.",
+          "items": {
+            "type": "object",
+            "required": ["code"],
+            "properties": {"code": {"type": "string"}, "location": {"type": "string"}}
+          }
+        }
       }
     },
     "values": {

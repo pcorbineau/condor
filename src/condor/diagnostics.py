@@ -25,6 +25,9 @@ NO_ATTRIBUTION = "CONDOR_NO_TEST_ATTRIBUTION"
 GIT_FAILED = "CONDOR_GIT_FAILED"
 NO_TEST_CASES = "CONDOR_NO_TEST_CASES"
 UNTESTED_FILE = "CONDOR_UNTESTED_FILE"
+UNINSTANTIATED_TEMPLATE = "CONDOR_UNINSTANTIATED_TEMPLATE"
+TEMPLATES_FALLBACK = "CONDOR_TEMPLATES_FALLBACK"
+TEMPLATES_SLOW = "CONDOR_TEMPLATES_SLOW"
 
 
 @dataclass
@@ -34,17 +37,22 @@ class Diagnostic:
     message: str
     hint: Optional[str] = None
     target: Optional[str] = None
+    # [(code, location or None)]: listed one per line, code highlighted.
+    items: Optional[list] = None
 
     def to_json(self) -> dict:
-        return {k: v for k, v in asdict(self).items() if v is not None}
+        out = {k: v for k, v in asdict(self).items() if v is not None}
+        if self.items is not None:
+            out["items"] = [{"code": c, "location": loc} if loc else {"code": c} for c, loc in self.items]
+        return out
 
 
 class Diagnostics(list):
     def error(self, code, message, hint=None, target=None):
         self.append(Diagnostic("error", code, message, hint, target))
 
-    def warning(self, code, message, hint=None, target=None):
-        self.append(Diagnostic("warning", code, message, hint, target))
+    def warning(self, code, message, hint=None, target=None, items=None):
+        self.append(Diagnostic("warning", code, message, hint, target, items))
 
     def info(self, code, message, hint=None, target=None):
         self.append(Diagnostic("info", code, message, hint, target))

@@ -29,6 +29,7 @@ condor_setup(
   [EXCLUDE "third_party/*" ...]   # globs on paths relative to the source dir
   [REPORTS terminal json html]    # formats written by condor-report (default terminal)
   [DECISIONS all|multi]           # multi: skip single-condition decisions (default all)
+  [TEMPLATES source|clang_ast|off]  # how uninstantiated templates are found (default source)
   [ON_UNSUPPORTED FATAL|WARN])    # default FATAL
 ```
 
@@ -90,6 +91,26 @@ condor_setup(THRESHOLD 100 DECISIONS multi)
 --8<-- "snippets/terminal/single-conditions.html"
 
 Branches expanded from macros are skipped. The full example is in `examples/single-conditions`.
+
+### Template functions
+
+The compiler emits no code, and so no coverage data, for a template function that no test instantiates.
+Condor finds the template functions of the instrumented targets (function templates, members of class
+templates, generic lambdas) and reports those with no emitted code:
+
+- the warning `CONDOR_UNINSTANTIATED_TEMPLATE` lists them, and `condor-check` fails;
+- their decisions are reported as not reached;
+- the JSON report lists them per file in `uninstantiated_templates`.
+
+`TEMPLATES` selects how template functions are found:
+
+| Value | Finder |
+|---|---|
+| `source` (default) | A fast scan of the source files. Heuristic: misses generic lambdas and code hidden by macros |
+| `clang_ast` | Clang parses every translation unit of `compile_commands.json` (`-ast-dump=json`). Exact, also with GCC builds, but **slow** (about a second per translation unit, on every run): CMake and every run print a warning. Needs a Ninja or Makefile generator |
+| `off` | Templates are not checked |
+
+To accept an unused template on purpose, see [Suppressions](suppressions.md).
 
 ## `condor_add_test`
 
