@@ -17,7 +17,7 @@ FetchContent_Declare(condor
 FetchContent_MakeAvailable(condor)
 
 enable_testing()
-condor_setup(THRESHOLD 100 REPORTS terminal json html DECISIONS all)
+condor_setup(THRESHOLD 100 REPORTS terminal json html)
 
 add_library(fizzbuzz STATIC src/fizzbuzz.cpp)
 target_include_directories(fizzbuzz PUBLIC include)
