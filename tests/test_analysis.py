@@ -113,6 +113,11 @@ class AnalysisTest(unittest.TestCase):
             self.assertIn('<svg class="bdd"', page)
             self.assertIn('class="edge missed"', page)
             self.assertIn("report.css", index.read_text())
+            self.assertNotIn('class="back"', page)
+            html_rep.write(report, Path(tmp), ("docs/index.html", "Docs"))
+            page = (Path(tmp) / "files" / "decisions.c.html").read_text()
+            self.assertIn('href="../docs/index.html"', page)
+            self.assertIn('href="docs/index.html"', index.read_text())
 
     def _validate(self, data):
         try:

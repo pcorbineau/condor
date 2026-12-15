@@ -28,6 +28,10 @@ def _parser():
         sp.add_argument("--format", action="append", choices=FORMATS, dest="formats",
                         help="report format, repeatable (default: terminal)")
         sp.add_argument("--output-dir", help="where json/html reports go (default: <build>/condor/report)")
+        sp.add_argument("--html-back-url", metavar="URL",
+                        help="add a back link to every HTML page (relative to the report root)")
+        sp.add_argument("--html-back-label", default="Back", metavar="TEXT",
+                        help="text of the back link (default: Back)")
         sp.add_argument("--threshold", type=float, help="required MC/DC %% (overrides CMake THRESHOLD)")
         sp.add_argument("--since", metavar="GIT_REF", help="only decisions on lines changed since GIT_REF")
         sp.add_argument("--all", action="store_true", help="also list fully covered decisions")
@@ -81,7 +85,8 @@ def _emit(report, m, args):
             path.write_text(json_report.render(report, args.all), encoding="utf-8")
             print(f"[condor] JSON report: {path}", file=sys.stderr)
         elif fmt == "html":
-            index = html_rep.write(report, out_dir / "html")
+            back = (args.html_back_url, args.html_back_label) if args.html_back_url else None
+            index = html_rep.write(report, out_dir / "html", back)
             print(f"[condor] HTML report: {index}", file=sys.stderr)
 
 

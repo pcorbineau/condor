@@ -244,7 +244,7 @@ def _highlight(line_text: str, conds, r):
     return "".join(pieces)
 
 
-def _file_page(report, f):
+def _file_page(report, f, back=None):
     by_end, conds_by_line, status_by_line = {}, {}, {}
     for r in f.results:
         d = r.decision
@@ -271,23 +271,35 @@ def _file_page(report, f):
     body = _t("file", path=e(f.path), stats=_stats(f.totals, report.threshold,
                                                  f.totals.percent + 1e-9 >= report.threshold),
               lines="\n".join(lines))
-    return _page(report, f"condor · {f.path}", body, "../")
+    return _page(report, f"condor · {f.path}", body, "../", back)
 
 
-def _page(report, title, body, prefix=""):
+def _back(back, prefix):
+    if not back:
+        return ""
+    url, label = back
+    if not re.match(r"^([a-z][a-z0-9+.-]*:|/|#)", url, re.I):
+        url = prefix + url          # relative to the report root
+    return _t("back_link", href=e(url, quote=True), label=e(label))
+
+
+def _page(report, title, body, prefix="", back=None):
     comp = report.compiler or {}
     return _t("page", title=e(title), css_href=prefix + CSS_NAME, home_href=prefix + "index.html",
+              back=_back(back, prefix),
               compiler=e(f"{comp.get('id', '')} {comp.get('version', '')}".strip()), body=body)
 
 
-def write(report, out_dir: Path) -> Path:
+def write(report, out_dir: Path, back: tuple[str, str] | None = None) -> Path:
+    """back: optional (url, label) link shown in the top bar of every page;
+    a relative url is resolved from the report root (where index.html is)."""
     out_dir = Path(out_dir)
     (out_dir / "files").mkdir(parents=True, exist_ok=True)
     (out_dir / CSS_NAME).write_text(_asset(CSS_NAME), encoding="utf-8")
     rows = []
     for f in report.files:
         name = _file_page_name(f.path)
-        (out_dir / "files" / name).write_text(_file_page(report, f), encoding="utf-8")
+        (out_dir / "files" / name).write_text(_file_page(report, f, back), encoding="utf-8")
         t = f.totals
         rows.append(_t("index_row", href=name, path=e(f.path),
                        decisions=f"{t.decisions_covered} / {t.decisions}",
@@ -299,5 +311,5 @@ def write(report, out_dir: Path) -> Path:
               conditions=f"{t.conditions_covered} / {t.conditions}",
               bar=_bar(t.percent), percent=f"{t.percent:.1f}")
     index = out_dir / "index.html"
-    index.write_text(_page(report, "condor · MC/DC report", body), encoding="utf-8")
+    index.write_text(_page(report, "condor · MC/DC report", body, back=back), encoding="utf-8")
     return index

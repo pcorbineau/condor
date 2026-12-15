@@ -59,6 +59,12 @@ The full source, with decisions highlighted and conditions underlined in their s
 
 ![HTML file page](../assets/html-file.png)
 
+If you host reports next to your docs or a CI dashboard, add a back link:
+
+```sh
+condor report --format html --html-back-url https://ci.example.com/job/42 --html-back-label "CI job"
+```
+
 You can [open a live example report](../demo/report/files/src_overheat.cpp.html) from the overheat example.
 
 **Decision graph**: a binary decision diagram of the expression. Condor draws it only when it could parse the expression.

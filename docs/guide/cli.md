@@ -30,6 +30,8 @@ These options apply to `run`, `report`, `check` and `watch`:
 | `--threshold PCT` | Required MC/DC percentage. Overrides the CMake `THRESHOLD` |
 | `--since GIT_REF` | Only report decisions on lines changed since `GIT_REF`, plus untracked files |
 | `--all` | Also list fully covered decisions |
+| `--html-back-url URL` | Adds a "← label" button to the top bar of each HTML page. A relative URL is resolved from the report root (the folder with `index.html`). Absolute URLs (`https://…`, `/…`) are used as-is |
+| `--html-back-label TEXT` | Label for that button (default `Back`) |
 | `--no-run` | Don't run the tests. Reuse the existing coverage data |
 | `--no-attribution` | Skip matching coverage to individual tests (faster; no "reached by" information) |
 | `--color` / `--no-color` | Turn colors on or off. `NO_COLOR` and `FORCE_COLOR` are also respected |
