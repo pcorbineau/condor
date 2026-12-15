@@ -1,0 +1,8 @@
+<div class="condor-term" markdown="0">
+<div class="condor-term__bar"><span></span><span></span><span></span><em>terminal</em></div>
+<pre class="condor-term__body"><span class="t-prompt">$</span> <span class="t-cmd">cmake -S . -B build -DCONDOR_ENABLE=ON</span>
+<span class="t-b"><span class="t-red">CMake Error at cmake/Condor.cmake (message):</span></span>
+  [condor] [CXX] Compiler &quot;MSVC 19.40 (cl.exe)&quot; does not support MC/DC coverage. Supported: Clang/clang-cl &gt;= 18, GCC &gt;= 14.
+  <span class="t-d">Fix: Use clang-cl: cmake -T ClangCL ...   or   cmake -G Ninja -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl ...</span>
+  <span class="t-d">Or configure with -DCONDOR_ENABLE=OFF to build without MC/DC.</span></pre>
+</div>
