@@ -19,6 +19,7 @@ from . import executed_index, missing_rows, outcome_str, test_ref, val
 CSS_NAME = "report.css"
 PALETTE_NAME = "palette.css"
 THEME_JS = "theme.js"
+DETAILS_JS = "details.js"
 e = html.escape
 
 # Decision graph geometry (px)
@@ -237,7 +238,6 @@ def _decision_block(r, report=None):
     executed = executed_index(d)
     return _t(
         "decision",
-        open=" open" if r.status in ("partial", "not_reached") else "",
         status=r.status,
         status_label=r.status.replace("_", " "),
         text=e(d.text),
@@ -312,7 +312,7 @@ def _back(back, prefix):
 
 def _page(report, title, body, prefix="", back=None):
     comp = report.compiler or {}
-    return _t("page", title=e(title), css_href=prefix + CSS_NAME, palette_href=prefix + PALETTE_NAME, theme_href=prefix + THEME_JS,
+    return _t("page", title=e(title), css_href=prefix + CSS_NAME, palette_href=prefix + PALETTE_NAME, theme_href=prefix + THEME_JS, details_href=prefix + DETAILS_JS,
               toggle=_t("theme_toggle"), home_href=prefix + "index.html",
               back=_back(back, prefix),
               compiler=e(f"{comp.get('id', '')} {comp.get('version', '')}".strip()), body=body)
@@ -323,7 +323,7 @@ def write(report, out_dir: Path, back: tuple[str, str] | None = None) -> Path:
     a relative url is resolved from the report root (where index.html is)."""
     out_dir = Path(out_dir)
     (out_dir / "files").mkdir(parents=True, exist_ok=True)
-    for name in (PALETTE_NAME, CSS_NAME, THEME_JS):
+    for name in (PALETTE_NAME, CSS_NAME, THEME_JS, DETAILS_JS):
         (out_dir / name).write_text(_asset(name), encoding="utf-8")
     rows = []
     for f in report.files:
