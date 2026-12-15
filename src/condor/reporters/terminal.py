@@ -221,11 +221,15 @@ def render(report, stream=None, color: bool | None = None, include_all: bool = F
         extra.append(f"{t.suppressed} suppressed decision(s)")
     if t.files_untested:
         extra.append(f"{t.files_untested} file(s) not used by any test")
+    if t.templates_uninstantiated:
+        extra.append(f"{t.templates_uninstantiated} template function(s) never instantiated")
     if extra:
         out.append(st.dim("(" + "; ".join(extra) + ")"))
     reasons = []
     if t.files_untested and report.threshold > 0:
         reasons.append(f"{t.files_untested} untested file(s)")
+    if t.templates_uninstantiated and report.threshold > 0:
+        reasons.append(f"{t.templates_uninstantiated} uninstantiated template(s)")
     if any(x.level == "error" for x in report.diagnostics):
         reasons.append("errors")
     verdict = (st.green(f"PASS: {t.percent:.2f}% >= {report.threshold:g}%") if report.passed

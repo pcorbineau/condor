@@ -63,18 +63,21 @@ def _analyze(m, args, diags):
         from .backends import gcc as backend
     else:
         from .backends import llvm as backend
-    used = set()
-    decisions = backend.collect(m, diags, attribution=not args.no_attribution, used=used)
+    used, templates = set(), []
+    decisions = backend.collect(m, diags, attribution=not args.no_attribution, used=used,
+                                uninstantiated=templates)
     analysis.apply_suppressions(decisions, diags)
+    templates = analysis.unsuppressed_templates(templates, decisions)
     changes = None
     if args.since:
         changes = analysis.changed_lines(m.source_dir, args.since, diags)
         if changes is not None:
             decisions = analysis.filter_since(decisions, changes)
+            templates = analysis.filter_templates_since(m, templates, changes)
     untested = analysis.untested_files(m, decisions, used, changes)
     threshold = args.threshold if args.threshold is not None else m.threshold
     test_cases = cases.load(m) if m.backend == "clang" else {}
-    return analysis.build_report(m, decisions, diags, threshold, test_cases, untested)
+    return analysis.build_report(m, decisions, diags, threshold, test_cases, untested, templates)
 
 
 def _emit(report, m, args):

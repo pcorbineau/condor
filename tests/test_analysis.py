@@ -129,3 +129,34 @@ class AnalysisTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SuppressionTest(unittest.TestCase):
+    def test_markers(self):
+        """condor-ignore (same line or above), -nextline and -begin/-end, like clang-tidy's NOLINT."""
+        from condor import sources
+        src = "\n".join([
+            "if (a && b) {}  // condor-ignore: same line",          # 1
+            "// condor-ignore-nextline: next line",                 # 2
+            "if (a && b) {}",                                       # 3
+            "if (a && b) {}",                                       # 4
+            "// condor-ignore-begin: block",                        # 5
+            "if (a && b) {}",                                       # 6
+            "if (a && b) {}",                                       # 7
+            "// condor-ignore-end",                                 # 8
+            "if (a && b) {}",                                       # 9
+            "// condor-ignore-nextline",                            # 10
+            "if (a && b) {}",                                       # 11
+        ]) + "\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "s.cpp")
+            Path(path).write_text(src)
+            got = {ln: sources.suppression(path, ln, ln) for ln in (1, 3, 4, 6, 7, 9, 11)}
+            self.assertEqual(got[1], (True, "same line"))
+            self.assertEqual(got[3], (True, "next line"))
+            self.assertEqual(got[4], (False, None))
+            self.assertEqual(got[6], (True, "block"))
+            self.assertEqual(got[7], (True, "block"))
+            self.assertEqual(got[9], (False, None))
+            self.assertEqual(got[11], (True, None))
+            self.assertEqual(sources.suppression(path, 7, 9), (False, None))

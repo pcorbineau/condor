@@ -7,7 +7,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import DecisionTable, require_tool
+from . import DecisionTable, add_uninstantiated, require_tool
 from .. import cases as cases_mod, diagnostics as dg, sources, static_decisions
 from ..diagnostics import CondorError, EXIT_UNSUPPORTED
 
@@ -27,7 +27,8 @@ def _safe(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_]", "_", name)
 
 
-def collect(m, diags, attribution: bool = True, used: set | None = None):
+def collect(m, diags, attribution: bool = True, used: set | None = None,
+            uninstantiated: list | None = None):
     profdata_tool = require_tool(m.tools.get("llvm_profdata", ""), "llvm-profdata")
     cov_tool = require_tool(m.tools.get("llvm_cov", ""), "llvm-cov")
 
@@ -100,9 +101,12 @@ def collect(m, diags, attribution: bool = True, used: set | None = None):
                       single=m.decisions == "all")
 
     _add_unreached(table, m.decisions == "all")
+    templates = add_uninstantiated(m, table, diags, m.decisions == "all")
     decisions = table.decisions()
     if used is not None:
         used |= table.used
+    if uninstantiated is not None:
+        uninstantiated += templates
     if objects and not decisions and not diags.has_errors:
         seen = (f"llvm-cov exported {stats['files']} file(s), {stats['files_with_mcdc']} with "
                 f"MC/DC records ({stats['records']} record(s))")
@@ -142,8 +146,13 @@ def _parse_export(data, table: DecisionTable, test, stats, single=False):
 
 def _collect_unreached(unit, table):
     """Bodies of functions that never ran and that Clang mapped without
-    branch regions (uncalled inline functions)."""
+    branch regions (uncalled inline functions). Also records every emitted
+    function."""
     for fn in unit.get("functions", []):
+        names = fn.get("filenames", [])
+        for r in fn.get("regions", []):
+            if len(r) >= 8 and r[7] == 0 and r[5] < len(names):
+                table.add_function(names[r[5]], r[0], r[2])
         if fn.get("count") or fn.get("branches") or fn.get("mcdc_records"):
             continue
         names = fn.get("filenames", [])

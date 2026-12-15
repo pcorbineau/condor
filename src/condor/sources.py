@@ -7,7 +7,8 @@ import re
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
-SUPPRESS_RE = re.compile(r"condor-ignore(?:\s*:\s*(?P<reason>.*?))?\s*(?:\*/)?\s*$")
+SUPPRESS_RE = re.compile(r"condor-ignore(?P<kind>-nextline|-begin|-end)?\b"
+                         r"(?:\s*:\s*(?P<reason>.*?))?\s*(?:\*/)?\s*$")
 
 
 def normalize(path: str | Path) -> str:
@@ -101,15 +102,46 @@ def line_count(path: str) -> int:
     return len(offs) - (1 if data and data.endswith(b"\n") else 0)
 
 
-def suppression(path: str, line: int, end_line: int) -> tuple[bool, str | None]:
-    """Look for `condor-ignore[: reason]` on the decision lines or the line above."""
-    for ln in range(max(1, line - 1), end_line + 1):
-        text = get_line(path, ln)
+@lru_cache(maxsize=None)
+def _markers(path: str) -> dict:
+    """{line: (kind, reason)} of the condor-ignore comments of a file, like
+    clang-tidy's NOLINT: kind is "", "-nextline", "-begin" or "-end"."""
+    data = read_bytes(path)
+    out = {}
+    if data is None or b"condor-ignore" not in data:
+        return out
+    for ln, text in enumerate(_decode(data).splitlines(), 1):
         idx = text.find("condor-ignore")
         if idx >= 0:
             m = SUPPRESS_RE.search(text[idx:])
-            reason = (m.group("reason") or "").strip() if m else ""
-            return True, reason or None
+            out[ln] = ((m.group("kind") or "") if m else "",
+                       ((m.group("reason") or "").strip() if m else "") or None)
+    return out
+
+
+def suppression(path: str, line: int, end_line: int) -> tuple[bool, str | None]:
+    """Whether lines line..end_line are suppressed, and why:
+    - `condor-ignore[: reason]` on one of the lines, or on the line above;
+    - `condor-ignore-nextline[: reason]` on the line above;
+    - inside a `condor-ignore-begin[: reason]` ... `condor-ignore-end` block."""
+    marks = _markers(path)
+    if not marks:
+        return False, None
+    for ln in range(line, end_line + 1):
+        if ln in marks and marks[ln][0] == "":
+            return True, marks[ln][1]
+    above = marks.get(line - 1)
+    if above and above[0] in ("", "-nextline"):
+        return True, above[1]
+    opened = []
+    for ln in sorted(k for k in marks if k <= end_line):
+        kind, reason = marks[ln]
+        if kind == "-begin" and ln < line:
+            opened.append(reason)
+        elif kind == "-end" and opened:
+            opened.pop()
+    if opened:
+        return True, opened[-1]
     return False, None
 
 

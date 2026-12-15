@@ -13,7 +13,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import DecisionTable, require_tool
+from . import DecisionTable, add_uninstantiated, require_tool
 from .. import diagnostics as dg, sources
 from ..static_decisions import _logical_op
 
@@ -28,7 +28,8 @@ def clean(m):
             pass
 
 
-def collect(m, diags, attribution: bool = True, used: set | None = None):
+def collect(m, diags, attribution: bool = True, used: set | None = None,
+            uninstantiated: list | None = None):
     gcov = require_tool(m.tools.get("gcov", ""), "gcov")
     gcdas = sorted(str(p) for p in Path(m.binary_dir).rglob("*.gcda"))
     # .gcno files of code that never ran have no .gcda; gcov then reports it
@@ -55,8 +56,11 @@ def collect(m, diags, attribution: bool = True, used: set | None = None):
             line = line.strip()
             if line.startswith("{"):
                 _parse(json.loads(line), table, single=m.decisions == "all")
+    templates = add_uninstantiated(m, table, diags, m.decisions == "all")
     if used is not None:
         used |= table.used
+    if uninstantiated is not None:
+        uninstantiated += templates
     return table.decisions()
 
 
@@ -69,6 +73,8 @@ def _parse(doc, table: DecisionTable, single=False):
         rel = table.rel(filename)
         if rel is None:
             continue
+        for fn in f.get("functions", []):
+            table.add_function(filename, int(fn.get("start_line", 0)), int(fn.get("end_line", 0)))
         if any(int(ln.get("count", 0)) > 0 for ln in f.get("lines", [])):
             table.used.add(sources.normalize(filename))
         for ln in f.get("lines", []):

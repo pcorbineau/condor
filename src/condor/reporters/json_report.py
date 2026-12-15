@@ -60,8 +60,11 @@ def to_dict(report, include_all: bool = False) -> dict:
     for f in report.files:
         decs = [decision_json(r) for r in f.results
                 if include_all or r.status in ("partial", "not_reached")]
-        if decs or include_all or f.untested:
+        if decs or include_all or f.untested or f.uninstantiated:
             files.append({"path": f.path, "untested": f.untested, "totals": f.totals.to_json(),
+                          "uninstantiated_templates": [
+                              {"name": b.name, "line": b.line, "end_line": b.end_line}
+                              for b in f.uninstantiated],
                           "decisions": decs})
     return {
         "schema_version": SCHEMA_VERSION,
