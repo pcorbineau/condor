@@ -13,10 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "examples" / "demo"
 
 
-def _configure(build, compiler):
+def _configure(build, compiler, source=DEMO, lang="C"):
     gen = ["-G", "Ninja"] if shutil.which("ninja") else []
-    return subprocess.run(["cmake", "-S", str(DEMO), "-B", str(build), *gen,
-                           f"-DCMAKE_C_COMPILER={compiler}", "-DCONDOR_ENABLE=ON"],
+    return subprocess.run(["cmake", "-S", str(source), "-B", str(build), *gen,
+                           f"-DCMAKE_{lang}_COMPILER={compiler}", "-DCONDOR_ENABLE=ON"],
                           capture_output=True, text=True)
 
 
@@ -45,6 +45,20 @@ class DemoTest(unittest.TestCase):
         dec = report["files"][0]["decisions"][0]
         self.assertTrue(dec["vectors_known"])
         self.assertEqual(dec["reached_by"], ["test_access"])
+
+    def test_header_only(self):
+        if not shutil.which("clang++"):
+            self.skipTest("clang++ not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp) / "build"
+            c = _configure(build, "clang++", ROOT / "examples" / "header-only", "CXX")
+            if c.returncode != 0:
+                self.skipTest(c.stderr)
+            subprocess.run(["cmake", "--build", str(build), "--target", "condor-check"],
+                           capture_output=True, text=True)
+            report = json.loads((build / "condor" / "report" / "condor-report.json").read_text())
+            # Only the library header is reported, not the test's own decision.
+            self.assertEqual([f["path"] for f in report["files"]], ["include/ringbuf.hpp"])
 
     def test_gcc(self):
         report = self._run_demo("gcc")

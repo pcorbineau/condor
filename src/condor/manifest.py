@@ -37,6 +37,8 @@ class Manifest:
     instrumented: list
     objects: list
     tests: list = field(default_factory=list)
+    # Absolute files/directories whose decisions are reported (empty: all).
+    scopes: list = field(default_factory=list)
 
 
 def find_manifest(start: Path) -> Path | None:
@@ -85,4 +87,16 @@ def load_manifest(path: str | Path | None) -> Manifest:
         instrumented=list(data.get("instrumented", [])),
         objects=[o for o in data.get("objects", []) if o],
         tests=[TestEntry(**t) for t in data.get("tests", [])],
+        scopes=_scopes(data.get("scopes", [])),
     )
+
+
+def _scopes(entries) -> list:
+    out = []
+    for e in entries:
+        base = Path(e.get("source_dir") or ".")
+        for p in [*e.get("sources", []), *e.get("include_dirs", [])]:
+            p = p.strip()
+            if p and "$<" not in p:
+                out.append(str(base / p))   # absolute p wins in the join
+    return out

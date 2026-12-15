@@ -11,7 +11,7 @@
     Visual Studio or Xcode, the path is `<build>/condor/<Config>/manifest.json`.
 
 ??? question "My tests ran but nothing is reported"
-    Only targets listed in `condor_instrument` are measured. Also check your `EXCLUDE` patterns.
+    Only targets listed in `condor_instrument` are measured. If your code is in headers of a regular library (templates or inline functions), add `CONSUMERS`. Also check your `EXCLUDE` patterns.
 
 ??? question "Stale results after removing tests"
     Run `cmake --build build-mcdc --target condor-clean` (or `condor clean`).

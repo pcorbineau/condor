@@ -44,7 +44,7 @@ Write the two tests that Condor suggests and run the target again. The decision 
 - **Cross-platform**: Linux, macOS and Windows, with Clang/clang-cl ≥ 18 (recommended) or GCC ≥ 14.
 - **CI gate**: `condor-check` fails the build when coverage is below a threshold. `--since origin/main` limits the check to the lines a pull request changed.
 
-See [Why MC/DC: a bug that 100% coverage missed](guide/why-mcdc.md) for a real example.
+See [Why MC/DC: a bug that 100% coverage missed](getting-started/why-mcdc.md) for a real example.
 
 [Install Condor](getting-started/installation.md){ .md-button .md-button--primary }
 [Quickstart](getting-started/quickstart.md){ .md-button }

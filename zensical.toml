@@ -10,9 +10,9 @@ nav = [
   { "Getting started" = [
     "getting-started/installation.md",
     "getting-started/quickstart.md",
+    "getting-started/why-mcdc.md",
   ] },
   { "Guide" = [
-    "guide/why-mcdc.md",
     "guide/mcdc-driven-development.md",
     "guide/cmake.md",
     "guide/cli.md",

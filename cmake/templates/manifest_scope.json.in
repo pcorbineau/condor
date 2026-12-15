@@ -1,0 +1,1 @@
+{"target": "@J_TARGET@", "source_dir": "$<TARGET_PROPERTY:@J_TARGET@,SOURCE_DIR>", "sources": ["$<JOIN:$<TARGET_PROPERTY:@J_TARGET@,SOURCES>,"$<COMMA> ">"], "include_dirs": ["$<JOIN:$<TARGET_PROPERTY:@J_TARGET@,INTERFACE_INCLUDE_DIRECTORIES>,"$<COMMA> ">"]}

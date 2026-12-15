@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import fnmatch
+import os
 import shutil
 from pathlib import Path
 
@@ -29,6 +30,7 @@ class DecisionTable:
     def __init__(self, manifest):
         self.m = manifest
         self.items: dict = {}
+        self.scopes = [sources.normalize(p) for p in getattr(manifest, "scopes", [])]
 
     def rel(self, filename: str) -> str | None:
         rel = sources.relative_to(filename, self.m.source_dir)
@@ -39,7 +41,13 @@ class DecisionTable:
         for pat in self.m.exclude:
             if fnmatch.fnmatch(rel, pat):
                 return None
+        if self.scopes and not self._in_scope(filename):
+            return None
         return rel
+
+    def _in_scope(self, filename: str) -> bool:
+        f = sources.normalize(filename)
+        return any(f == s or f.startswith(s.rstrip("\\/") + os.sep) for s in self.scopes)
 
     def get(self, abs_path: str, rel: str, span, cond_spans, n: int) -> Decision:
         key = (rel, *span)

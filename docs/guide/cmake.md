@@ -48,10 +48,40 @@ targets then exit with code `3` and print the reason.
 ## `condor_instrument`
 
 ```cmake
-condor_instrument(mylib [other targets...])
+condor_instrument(<target>... [CONSUMERS])
 ```
 
-Only the sources of these targets are instrumented and reported. Test code isn't instrumented.
+The report only includes files that belong to the listed targets: their sources and their interface include
+directories. Decisions in test files never appear.
+
+- **INTERFACE (header-only) libraries** are detected automatically. The code in their headers is compiled into the targets
+  that use them, such as test executables, so Condor instruments those targets instead.
+- **`CONSUMERS`** applies the same treatment to a regular library whose headers define templates or inline functions.
+
+### Header-only libraries
+
+```cmake
+add_library(ringbuf INTERFACE)
+target_include_directories(ringbuf INTERFACE include)
+condor_instrument(ringbuf)
+
+add_executable(test_ringbuf tests/test_ringbuf.cpp)
+target_link_libraries(test_ringbuf PRIVATE ringbuf)
+condor_add_test(test_ringbuf)
+```
+
+```text
+include/ringbuf.hpp:16:13  partial  0/2 conditions
+     16 |         if (full() && !overwrite_) {
+  Tested vectors (1, MC/DC needs at least 3):
+     #  full()  C2  -> result  tests
+     1  F       -   -> false   test_ringbuf
+  Missing:
+    • C1 `full()`: add test with full()=T, !overwrite_=T -> true  (pairs with existing test_ringbuf: full()=F, !overwrite_=- -> false)
+    • C2 `!overwrite_`: add test with full()=T, !overwrite_=F -> false  (pairs with suggested test: full()=T, !overwrite_=T -> true)
+```
+
+The full example is in `examples/header-only`.
 
 ## `condor_add_test`
 

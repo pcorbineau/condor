@@ -6,7 +6,7 @@
 #   condor_setup([THRESHOLD <pct>] [COMPILER auto|clang|gcc]
 #                [EXCLUDE <glob>...] [REPORTS terminal json html]
 #                [ON_UNSUPPORTED FATAL|WARN])
-#   condor_instrument(<target>...)
+#   condor_instrument(<target>... [CONSUMERS])   # INTERFACE (header-only) targets supported
 #   condor_add_test(<target> [NAME <name>] [ARGS <arg>...] [WORKING_DIRECTORY <dir>])
 #
 # Targets: condor, condor-report, condor-check, condor-clean
@@ -384,6 +384,7 @@ function(condor_setup)
 endfunction()
 
 function(condor_instrument)
+  cmake_parse_arguments(PARSE_ARGV 0 ARG "CONSUMERS" "" "")
   get_property(active GLOBAL PROPERTY CONDOR_ACTIVE)
   if(NOT active)
     return()
@@ -391,23 +392,32 @@ function(condor_instrument)
   get_property(link GLOBAL PROPERTY CONDOR_LINK_FLAGS)
   get_property(c_flags GLOBAL PROPERTY CONDOR_COMPILE_FLAGS_C)
   get_property(cxx_flags GLOBAL PROPERTY CONDOR_COMPILE_FLAGS_CXX)
-  foreach(t IN LISTS ARGN)
+  set(flags "")
+  foreach(f IN LISTS c_flags)
+    list(APPEND flags "$<$<COMPILE_LANGUAGE:C>:${f}>")
+  endforeach()
+  foreach(f IN LISTS cxx_flags)
+    list(APPEND flags "$<$<COMPILE_LANGUAGE:CXX>:${f}>")
+  endforeach()
+
+  foreach(t IN LISTS ARG_UNPARSED_ARGUMENTS)
     if(NOT TARGET ${t})
       _condor_msg(FATAL_ERROR "condor_instrument: '${t}' is not a target.")
     endif()
     get_target_property(type ${t} TYPE)
+    # Header-only code is compiled in the consumers' translation units, so
+    # the consumers (test executables) carry the instrumentation.
     if(type STREQUAL "INTERFACE_LIBRARY")
-      _condor_msg(WARNING "condor_instrument: '${t}' is an INTERFACE library; instrument the targets that compile its sources instead.")
-      continue()
+      target_compile_options(${t} INTERFACE ${flags})
+      target_link_options(${t} INTERFACE ${link})
+    else()
+      if(ARG_CONSUMERS)
+        target_compile_options(${t} PUBLIC ${flags})
+      else()
+        target_compile_options(${t} PRIVATE ${flags})
+      endif()
+      target_link_options(${t} PUBLIC ${link})
     endif()
-    foreach(f IN LISTS c_flags)
-      target_compile_options(${t} PRIVATE "$<$<COMPILE_LANGUAGE:C>:${f}>")
-    endforeach()
-    foreach(f IN LISTS cxx_flags)
-      target_compile_options(${t} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${f}>")
-    endforeach()
-    # Consumers (test executables) must link the profiling runtime too.
-    target_link_options(${t} PUBLIC ${link})
     set_property(GLOBAL APPEND PROPERTY CONDOR_INSTRUMENTED ${t})
   endforeach()
 endfunction()
@@ -478,6 +488,17 @@ function(_condor_write_manifest)
   list(JOIN objects ",\n    " J_OBJECTS)
   list(JOIN tests ",\n    " J_TESTS)
   _condor_json_list(J_INSTRUMENTED ${instr})
+
+  # Only files belonging to instrumented targets are reported, so test code
+  # compiled with instrumentation (header-only libraries) is left out.
+  file(READ "${_CONDOR_ROOT}/cmake/templates/manifest_scope.json.in" scope_tpl)
+  string(STRIP "${scope_tpl}" scope_tpl)
+  set(scopes "")
+  foreach(J_TARGET IN LISTS instr)
+    string(CONFIGURE "${scope_tpl}" entry @ONLY)
+    list(APPEND scopes "${entry}")
+  endforeach()
+  list(JOIN scopes ",\n    " J_SCOPES)
 
   file(READ "${_CONDOR_ROOT}/cmake/templates/manifest.json.in" content)
   string(CONFIGURE "${content}" content @ONLY)

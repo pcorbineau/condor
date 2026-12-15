@@ -13,6 +13,9 @@
   "exclude": @J_EXCLUDE@,
   "reports": @J_REPORTS@,
   "instrumented": @J_INSTRUMENTED@,
+  "scopes": [
+    @J_SCOPES@
+  ],
   "objects": [
     @J_OBJECTS@
   ],
