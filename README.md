@@ -15,8 +15,12 @@ Reports come as terminal output, HTML, or JSON (for CI and AI agents).
 ## Quick start
 
 ```cmake
-list(APPEND CMAKE_MODULE_PATH path/to/condor/cmake)
-include(Condor)
+include(FetchContent)
+FetchContent_Declare(condor
+  GIT_REPOSITORY https://github.com/pcorbineau/condor.git
+  GIT_TAG        main          # pin a release tag once available
+  GIT_SHALLOW    TRUE)
+FetchContent_MakeAvailable(condor)
 
 condor_setup(THRESHOLD 100 REPORTS terminal json html)
 condor_instrument(mylib)          # code under test
@@ -33,8 +37,8 @@ Try it on the included demo: `cd examples/demo && cmake --preset mcdc && cmake -
 
 ## Requirements
 
-- Clang/clang-cl ≥ 18 (recommended) or GCC ≥ 14. MSVC `cl.exe` has no MC/DC support.
-- CMake ≥ 3.20, Python ≥ 3.9 (no third-party packages).
+- Clang/clang-cl ≥ 18 (≥ 22 recommended) or GCC ≥ 14. MSVC `cl.exe` has no MC/DC support.
+- CMake ≥ 3.20, Python ≥ 3.9 (no third-party packages; Pygments optional for richer HTML highlighting).
 - Linux, macOS, Windows.
 
 ## Documentation

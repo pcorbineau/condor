@@ -49,8 +49,13 @@ cmake_minimum_required(VERSION 3.20)
 project(myproj C)
 enable_testing()
 
-list(APPEND CMAKE_MODULE_PATH /path/to/condor/cmake)
-include(Condor)
+include(FetchContent)
+FetchContent_Declare(condor
+  GIT_REPOSITORY https://github.com/pcorbineau/condor.git
+  GIT_TAG        main          # pin a release tag once available
+  GIT_SHALLOW    TRUE)
+FetchContent_MakeAvailable(condor)
+
 condor_setup()                       # must be called after project()
 
 add_library(mylib src/mylib.c)

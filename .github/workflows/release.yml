@@ -1,0 +1,26 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      # Fails if the tag doesn't match src/condor/__init__.py.
+      - run: python tools/release/make_dist.py "${GITHUB_REF_NAME}" dist
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          sha=$(cut -d' ' -f1 "dist/condor-${version}.tar.gz.sha256")
+          python tools/release/notes.py "${version}" "${sha}" > notes.md
+          gh release create "${GITHUB_REF_NAME}" dist/* --title "condor ${version}" --notes-file notes.md

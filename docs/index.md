@@ -22,9 +22,13 @@ Condor runs your tests and tells you **exactly which test is missing**: the inpu
 ![Condor terminal output](assets/hero-terminal-light.png){ .condor-shot .condor-shot--terminal .condor-light }
 ![Condor terminal output](assets/hero-terminal-dark.png){ .condor-shot .condor-shot--terminal .condor-dark }
 
-## Three lines of CMake
+## A few lines of CMake
 
 ```cmake
+include(FetchContent)
+FetchContent_Declare(condor GIT_REPOSITORY https://github.com/pcorbineau/condor.git GIT_TAG main)
+FetchContent_MakeAvailable(condor)
+
 condor_setup()
 condor_instrument(mylib)
 condor_add_test(test_mylib)
