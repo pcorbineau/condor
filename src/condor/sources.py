@@ -111,3 +111,37 @@ def suppression(path: str, line: int, end_line: int) -> tuple[bool, str | None]:
             reason = (m.group("reason") or "").strip() if m else ""
             return True, reason or None
     return False, None
+
+
+_FUNC_RE = re.compile(r"([A-Za-z_]\w*)\s*\(")
+_NOT_FUNCS = {"if", "while", "for", "switch", "return", "sizeof", "catch", "decltype",
+              "static_assert", "alignof", "noexcept", "defined"}
+
+
+def _indent(text: str) -> int:
+    return len(text) - len(text.lstrip())
+
+
+def enclosing_function(path: str, line: int, col: int = 0) -> str | None:
+    """Best-effort name of the function containing (line, col).
+
+    Looks at the decision line before the decision, then at the enclosing
+    (less indented) lines above, and takes the last call-like identifier that
+    is not a keyword, e.g. "make_check" in "std::function<bool()> make_check()".
+    """
+    first = get_line(path, line)
+    limit = _indent(first)
+    for ln in range(line, max(0, line - 300), -1):
+        text = get_line(path, ln)
+        if ln == line:
+            text = text[:max(col - 1, 0)] if col else ""
+        elif text.strip() in ("", "{", "}") or _indent(text) >= limit:
+            continue
+        else:
+            limit = _indent(text)
+        names = [m.group(1) for m in _FUNC_RE.finditer(text) if m.group(1) not in _NOT_FUNCS]
+        if names:
+            return names[-1]
+        if limit == 0:
+            break
+    return None

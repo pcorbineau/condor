@@ -1,5 +1,9 @@
 name: Docs
 
+# Versioned docs with mike (Zensical fork) on the gh-pages branch:
+#   pull requests -> build only (required check "docs-build")
+#   main          -> version "dev"
+#   v* tags       -> "X.Y" + alias "latest" (see release.yml)
 on:
   push:
     branches: [main]
@@ -7,13 +11,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: docs-deploy
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -21,20 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install zensical
+      - run: pip install zensical git+https://github.com/squidfunk/mike.git
       - run: zensical build --clean
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: site }
-
-  deploy:
-    needs: build
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish "dev"
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          mike deploy --push --alias-type=redirect dev

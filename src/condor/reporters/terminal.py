@@ -6,7 +6,7 @@ import os
 import sys
 
 from .. import sources
-from . import executed_index, missing_rows, outcome_str, val
+from . import executed_index, missing_rows, outcome_str, test_ref, val
 
 
 def _enable_windows_ansi() -> bool:
@@ -112,7 +112,15 @@ def _cond_color(st, r, i):
     return st.green if r.covered[i] else st.red
 
 
-def render_decision(r, st, arrow) -> list[str]:
+def _tests_text(report, tests) -> str:
+    out = []
+    for tid in sorted(tests):
+        name, where, _ = test_ref(report, tid)
+        out.append(f"{name} ({where.rsplit('/', 1)[-1]})" if where else name)
+    return ", ".join(out)
+
+
+def render_decision(r, st, arrow, report=None) -> list[str]:
     d = r.decision
     status = r.status
     tag = {"covered": st.green("covered"), "not_reached": st.red("not reached"),
@@ -141,7 +149,7 @@ def render_decision(r, st, arrow) -> list[str]:
     lines.append(st.dim(f"    {'':<{label_w}}  {head}  outcome"))
     for vec, (k, res, tests) in executed.items():
         lines.append(f"    {st.dim(f'#{k}'.ljust(label_w))}  {cells(vec)}  {outcome_str(res):<7}  "
-                     f"{st.dim(', '.join(sorted(tests)))}")
+                     f"{st.dim(_tests_text(report, tests))}")
     for row in rows:
         label = st.red(("+ " + ", ".join(c.id for c in row["covers"])).ljust(label_w))
         if row["need"] is None:
@@ -184,7 +192,7 @@ def render(report, stream=None, color: bool | None = None, include_all: bool = F
         for r in f.results:
             if include_all or r.status in ("partial", "not_reached"):
                 out.append("")
-                out += render_decision(r, st, arrow)
+                out += render_decision(r, st, arrow, report)
 
     out.append("")
     rows = [("File", "Decisions", "Conditions", "MC/DC")]

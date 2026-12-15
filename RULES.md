@@ -46,7 +46,8 @@ New asset files must be added to `[tool.setuptools.package-data]` in
 ## 4. Code and behavior
 
 1. **No new runtime dependencies.** The tool stays Python standard library only
-   and reports work offline. JavaScript is only for optional extras (like the
+   and reports work offline. Exception: Pygments for C/C++ highlighting in the
+   HTML report, and it stays optional (a built-in highlighter takes over). JavaScript is only for optional extras (like the
    theme toggle); everything must still work without it.
 2. **Every feature has an example and a test.** A user-facing feature ships with
    a runnable case in `examples/` and an automated test (unit or end-to-end).

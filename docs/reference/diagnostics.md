@@ -15,6 +15,7 @@ Diagnostics appear in the terminal banner as `[level] CODE: message` followed by
 | `CONDOR_SOURCE_MISSING` | A source file listed in the coverage data can't be read | Run Condor on the machine and checkout where you built the code |
 | `CONDOR_EXPR_UNPARSED` | Condor couldn't extract the text of a condition | This only affects how the report looks. Coverage is still correct |
 | `CONDOR_SUPPRESSION_NO_REASON` | `condor-ignore` was used without a reason | Write `// condor-ignore: <reason>` |
+| `CONDOR_NO_TEST_CASES` | Info: the Catch2/GoogleTest test cases of a test couldn't be listed, so it's reported as a whole executable | Results are still correct; only per-test-case details are missing. Check that the test runs, or set `FRAMEWORK none` |
 | `CONDOR_NO_TEST_ATTRIBUTION` | Info: the GCC backend can't match coverage to individual tests, so the report has no "reached by" information | Use Clang if you need it. Otherwise you can ignore this diagnostic |
 | `CONDOR_GIT_FAILED` | `--since` couldn't run git or resolve the ref | Fetch the ref (`git fetch origin main`; in CI, use `fetch-depth: 0`) |
 

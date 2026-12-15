@@ -69,3 +69,14 @@ def missing_rows(r, executed) -> list[dict]:
         rows.append({"covers": [g.condition for g in gaps], "need": need,
                      "expect": gaps[0].expect, "pairs": pairs, "note": ""})
     return rows
+
+
+def test_ref(report, test_id: str):
+    """(display name, "file:line" or None, case or None) for a test id."""
+    case = getattr(report, "test_cases", {}).get(test_id)
+    if case is None:
+        return test_id, None, None
+    from .. import sources
+    rel = sources.relative_to(case.file, report.source_dir) if case.file else None
+    where = f"{rel or case.file}:{case.line}" if case.file else None
+    return case.name, where, case

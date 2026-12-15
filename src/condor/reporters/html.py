@@ -13,12 +13,13 @@ from importlib import resources
 from pathlib import Path
 from string import Template
 
-from .. import sources
-from . import executed_index, missing_rows, outcome_str, val
+from .. import sources, syntax
+from . import executed_index, missing_rows, outcome_str, test_ref, val
 
 CSS_NAME = "report.css"
 PALETTE_NAME = "palette.css"
 THEME_JS = "theme.js"
+DETAILS_JS = "details.js"
 e = html.escape
 
 # Decision graph geometry (px)
@@ -97,12 +98,95 @@ def _header(r):
                    for c in r.decision.conditions)
 
 
-def _vectors(r, executed):
+def _case_lines(case, max_lines: int = 400) -> list[tuple[int, str]]:
+    """(line number, text) of a test case, up to its matching closing brace."""
+    out, depth, opened = [], 0, False
+    last = sources.line_count(case.file)
+    for ln in range(case.line, min(last, case.line + max_lines - 1) + 1):
+        text = sources.get_line(case.file, ln)
+        out.append((ln, text))
+        depth += text.count("{") - text.count("}")
+        opened = opened or "{" in text
+        if opened and depth <= 0:
+            break
+    return out
+
+
+def _case_code(case, function: str | None) -> tuple[str, str]:
+    """(excerpt, full code) of a test case for its popup.
+
+    The excerpt keeps the name (first lines) and the lines calling `function`
+    with one line of context; skipped lines become a gap. Without such a call
+    it shows the first lines. Calling lines are highlighted in both.
+    """
+    lines = _case_lines(case)
+    call = re.compile(rf"\b{re.escape(function)}\s*\(") if function else None
+    hits = [i for i, (_, text) in enumerate(lines) if i > 0 and call and call.search(text)]
+
+    def line(i):
+        ln, text = lines[i]
+        return _t("test_code_line", cls=" hit" if i in hits else "", ln=ln, code=_code(case.file, ln, text))
+
+    if hits:
+        keep = {0, 1, len(lines) - 1}
+        for h in hits[:8]:
+            keep.update((h - 1, h, h + 1))
+    else:
+        keep = set(range(min(len(lines), 14)))
+    excerpt, prev = [], -1
+    for i in sorted(k for k in keep if 0 <= k < len(lines)):
+        if i != prev + 1:
+            excerpt.append(_t("test_code_gap"))
+        excerpt.append(line(i))
+        prev = i
+    if prev < len(lines) - 1:
+        excerpt.append(_t("test_code_gap"))
+    full = "".join(line(i) for i in range(len(lines)))
+    return "".join(excerpt), full, [lines[i][0] for i in hits], lines[-1][0]
+
+
+def _file_id(path: str) -> str:
+    return "tf-" + re.sub(r"[^A-Za-z0-9_-]", "_", path)
+
+
+def _test_files(report, files: dict) -> str:
+    """Each test file used on a page, once, for the expanded popups (details.js
+    copies it into the window; without JavaScript the test case is shown)."""
+    out = []
+    for path, abs_path in sorted(files.items()):
+        lines = "".join(_t("test_code_line", cls="", ln=ln, code=_code(abs_path, ln))
+                        for ln in range(1, sources.line_count(abs_path) + 1))
+        out.append(_t("test_file_source", id=_file_id(path), lines=lines))
+    return "".join(out)
+
+
+def _test_links(report, tests, function: str | None = None, files: dict | None = None) -> str:
+    """Test names; discovered test cases show their code in a hover popup."""
+    out = []
+    for tid in sorted(tests):
+        name, where, case = test_ref(report, tid)
+        if not where:
+            out.append(e(name))
+            continue
+        count = len(_case_lines(case))
+        end = case.line + count - 1
+        span = f"{where}–{end} · {count} lines" if count > 1 else where
+        excerpt, full, hits, end = _case_code(case, function)
+        path = where.rsplit(":", 1)[0]
+        if files is not None:
+            files[path] = case.file
+        out.append(_t("test_link", label=e(name), where=e(span), code=excerpt, full=full,
+                      file_id=_file_id(path), case_range=f"{case.line}-{end}",
+                      hits=",".join(map(str, hits))))
+    return ", ".join(out)
+
+
+def _vectors(r, executed, report=None, function=None, files=None):
     d = r.decision
     if not d.has_vectors:
         return ""
     rows = [_t("vector_row", index=f"#{k}", cells=_cells(vec), result=_outcome(res),
-               tests=e(", ".join(sorted(tests))))
+               tests=_test_links(report, tests, function, files))
             for vec, (k, res, tests) in executed.items()]
     return _t("vectors", count=len(executed), min_tests=r.min_tests, header=_header(r),
               rows="".join(rows) or _t("vectors_empty"))
@@ -207,12 +291,12 @@ def _graph(r):
 # ---------------------------------------------------------------- pages
 
 
-def _decision_block(r):
+def _decision_block(r, report=None, files=None):
     d = r.decision
     executed = executed_index(d)
+    function = sources.enclosing_function(d.abs_path, d.line, d.col)
     return _t(
         "decision",
-        open=" open" if r.status in ("partial", "not_reached") else "",
         status=r.status,
         status_label=r.status.replace("_", " "),
         text=e(d.text),
@@ -220,30 +304,58 @@ def _decision_block(r):
         measurable=r.measurable,
         suppressed=(_t("suppressed", reason=e(d.suppressed or "no reason given"))
                     if d.suppressed is not None else ""),
-        vectors=_graph(r) + _vectors(r, executed),
+        vectors=_graph(r) + _vectors(r, executed, report, function, files),
         gaps=_missing(r, executed),
         infeasible=(_t("infeasible", items="".join(
             _t("list_item", text=e(f"{d.conditions[i].id} is infeasible: {w}"))
             for i, w in sorted(r.infeasible.items()))) if r.infeasible else ""),
-        reached=(_t("reached", tests=e(", ".join(sorted(d.reached_tests))))
+        reached=(_t("reached", tests=_test_links(report, d.reached_tests, function, files))
                  if d.reached_tests else ""),
     )
 
 
-def _highlight(line_text: str, conds, r):
+def _render(text: str, tokens=(), marks=()) -> str:
+    """HTML for one source line: syntax tokens (start, end, class) and
+    condition marks (start, end, css class, title), in char offsets."""
+    cuts = sorted({0, len(text), *(p for t in tokens for p in t[:2]), *(p for m in marks for p in m[:2])})
+    out, open_mark = [], None
+    for a, b in zip(cuts, cuts[1:]):
+        if a >= b:
+            continue
+        mark = next((m for m in marks if m[0] <= a and b <= m[1]), None)
+        if open_mark is not None and mark is not open_mark:
+            out.append("</span>")
+            open_mark = None
+        if mark is not None and open_mark is None:
+            out.append(_t("condition_open", cls=mark[2], id=e(mark[3], quote=True)))
+            open_mark = mark
+        cls = next((t[2] for t in tokens if t[0] <= a and b <= t[1]), None)
+        piece = e(text[a:b])
+        out.append(_t("syntax_token", cls=cls, text=piece) if cls else piece)
+    if open_mark is not None:
+        out.append("</span>")
+    return "".join(out)
+
+
+def _code(path: str, ln: int, text: str | None = None) -> str:
+    """A highlighted source line."""
+    text = sources.get_line(path, ln) if text is None else text
+    return _render(text, syntax.line_tokens(path, ln))
+
+
+def _highlight(path: str, ln: int, line_text: str, conds, r):
     raw = line_text.encode("utf-8")
-    pieces, pos = [], 0
+    marks = []
     for c in sorted(conds, key=lambda c: c.col):
         s = c.col - 1
         end = s + len(c.text.encode("utf-8"))
-        if s < pos or end > len(raw):
+        if end > len(raw):
             continue
-        pieces.append(e(raw[pos:s].decode("utf-8", "replace")))
-        pieces.append(_t("condition_span", cls=_cond_cls(r, c.index), id=e(f"{c.id}: {c.text}"),
-                         text=e(raw[s:end].decode("utf-8", "replace"))))
-        pos = end
-    pieces.append(e(raw[pos:].decode("utf-8", "replace")))
-    return "".join(pieces)
+        a, b = len(raw[:s].decode("utf-8", "replace")), len(raw[:end].decode("utf-8", "replace"))
+        if marks and a < marks[-1][1]:
+            continue
+        marks.append((a, b, _cond_cls(r, c.index), f"{c.id}: {c.text}"))
+    return _render(line_text, syntax.line_tokens(path, ln), marks)
 
 
 def _file_page(report, f, back=None):
@@ -260,19 +372,20 @@ def _file_page(report, f, back=None):
                 conds_by_line.setdefault(c.line, []).append((c, r))
     n = sources.line_count(f.abs_path)
     lines = [] if n else [_t("no_source")]
+    test_files = {}
     for ln in range(1, n + 1):
         text = sources.get_line(f.abs_path, ln)
         items = conds_by_line.get(ln, [])
         if items:
             r0 = items[0][1]
-            code = _highlight(text, [c for c, r in items if r is r0], r0)
+            code = _highlight(f.abs_path, ln, text, [c for c, r in items if r is r0], r0)
         else:
-            code = e(text)
+            code = _code(f.abs_path, ln, text)
         lines.append(_t("source_line", cls=status_by_line.get(ln, ""), ln=ln, code=code))
-        lines += [_decision_block(r) for r in by_end.get(ln, [])]
+        lines += [_decision_block(r, report, test_files) for r in by_end.get(ln, [])]
     body = _t("file", path=e(f.path), stats=_stats(f.totals, report.threshold,
                                                  f.totals.percent + 1e-9 >= report.threshold),
-              lines="\n".join(lines))
+              lines="\n".join(lines), test_files=_test_files(report, test_files))
     return _page(report, f"condor · {f.path}", body, "../", back)
 
 
@@ -287,7 +400,7 @@ def _back(back, prefix):
 
 def _page(report, title, body, prefix="", back=None):
     comp = report.compiler or {}
-    return _t("page", title=e(title), css_href=prefix + CSS_NAME, palette_href=prefix + PALETTE_NAME, theme_href=prefix + THEME_JS,
+    return _t("page", title=e(title), css_href=prefix + CSS_NAME, palette_href=prefix + PALETTE_NAME, theme_href=prefix + THEME_JS, details_href=prefix + DETAILS_JS,
               toggle=_t("theme_toggle"), home_href=prefix + "index.html",
               back=_back(back, prefix),
               compiler=e(f"{comp.get('id', '')} {comp.get('version', '')}".strip()), body=body)
@@ -298,7 +411,7 @@ def write(report, out_dir: Path, back: tuple[str, str] | None = None) -> Path:
     a relative url is resolved from the report root (where index.html is)."""
     out_dir = Path(out_dir)
     (out_dir / "files").mkdir(parents=True, exist_ok=True)
-    for name in (PALETTE_NAME, CSS_NAME, THEME_JS):
+    for name in (PALETTE_NAME, CSS_NAME, THEME_JS, DETAILS_JS):
         (out_dir / name).write_text(_asset(name), encoding="utf-8")
     rows = []
     for f in report.files:

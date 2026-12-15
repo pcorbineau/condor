@@ -10,6 +10,8 @@ readme = "README.md"
 license = "MIT"
 authors = [{ name = "Paul Corbineau", email = "paulcorbineau@gmail.com" }]
 requires-python = ">=3.9"
+# Optional at run time: without it the HTML report uses a built-in highlighter.
+dependencies = ["pygments>=2.10"]
 keywords = ["mcdc", "coverage", "cmake", "clang", "llvm-cov", "gcov", "testing"]
 classifiers = [
   "Programming Language :: C",

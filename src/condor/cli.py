@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import __version__, analysis, runner
+from . import __version__, analysis, cases, runner
 from . import diagnostics as dg
 from .diagnostics import CondorError, Diagnostics
 from .manifest import load_manifest
@@ -70,7 +70,8 @@ def _analyze(m, args, diags):
         if changes is not None:
             decisions = analysis.filter_since(decisions, changes)
     threshold = args.threshold if args.threshold is not None else m.threshold
-    return analysis.build_report(m, decisions, diags, threshold)
+    test_cases = cases.load(m) if m.backend == "clang" else {}
+    return analysis.build_report(m, decisions, diags, threshold, test_cases)
 
 
 def _emit(report, m, args):

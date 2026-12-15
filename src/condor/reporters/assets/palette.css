@@ -21,6 +21,14 @@
   --condor-true-bg: #dbeafe;
   --condor-false: #475569;
   --condor-false-bg: #e2e8f0;
+  --condor-syn-k: #8250df;
+  --condor-syn-t: #0550ae;
+  --condor-syn-l: #0550ae;
+  --condor-syn-n: #0550ae;
+  --condor-syn-s: #0a7f3f;
+  --condor-syn-c: #6e7781;
+  --condor-syn-p: #b35900;
+  --condor-syn-f: #953800;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -42,6 +50,14 @@
     --condor-true-bg: #1e3a5f;
     --condor-false: #cbd5e1;
     --condor-false-bg: #334155;
+      --condor-syn-k: #c4a7ff;
+    --condor-syn-t: #79c0ff;
+    --condor-syn-l: #79c0ff;
+    --condor-syn-n: #79c0ff;
+    --condor-syn-s: #7ee2a8;
+    --condor-syn-c: #8b949e;
+    --condor-syn-p: #ff7b72;
+    --condor-syn-f: #f0b37e;
   }
 }
 
@@ -64,4 +80,12 @@
   --condor-true-bg: #1e3a5f;
   --condor-false: #cbd5e1;
   --condor-false-bg: #334155;
+  --condor-syn-k: #c4a7ff;
+  --condor-syn-t: #79c0ff;
+  --condor-syn-l: #79c0ff;
+  --condor-syn-n: #79c0ff;
+  --condor-syn-s: #7ee2a8;
+  --condor-syn-c: #8b949e;
+  --condor-syn-p: #ff7b72;
+  --condor-syn-f: #f0b37e;
 }

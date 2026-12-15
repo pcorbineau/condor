@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 from . import DecisionTable, require_tool
-from .. import diagnostics as dg
+from .. import cases as cases_mod, diagnostics as dg
 from ..diagnostics import CondorError, EXIT_UNSUPPORTED
 
 MCDC_BRANCH_KIND = 6
@@ -44,7 +44,18 @@ def collect(m, diags, attribution: bool = True):
 
     groups: list[tuple[str | None, list[Path]]] = []
     all_raw: list[Path] = []
+    by_test = {}
+    for c in cases_mod.load(m).values():
+        by_test.setdefault(c.test, []).append(c)
     for t in m.tests:
+        # Discovered test cases: one group each, named "<test> › <case>".
+        units = [(c.id, sorted(Path(c.profile_dir).glob("*.profraw"))) for c in by_test.get(t.name, [])]
+        units = [(name, raws) for name, raws in units if raws]
+        if units:
+            for name, raws in units:
+                all_raw += raws
+                groups.append((name, raws))
+            continue
         raws = sorted(Path(t.profile_dir).glob("*.profraw"))
         if not raws:
             diags.warning(dg.TEST_NO_PROFILE,
@@ -64,8 +75,8 @@ def collect(m, diags, attribution: bool = True):
 
     table = DecisionTable(m)
     stats = {"files": 0, "files_with_mcdc": 0, "records": 0}
-    for test, raws in groups:
-        prof = out_dir / f"{_safe(test or 'all')}.profdata"
+    for k, (test, raws) in enumerate(groups):
+        prof = out_dir / f"{k:04d}-{_safe(test or 'all')[:60]}.profdata"
         if raws:
             p = _run([profdata_tool, "merge", "-sparse", "-o", str(prof), *map(str, raws)], "llvm-profdata")
             if p.returncode != 0:

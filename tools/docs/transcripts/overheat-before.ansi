@@ -6,8 +6,8 @@ $ cmake --build build-overheat --target condor
           [32mC1 temperature_c > 70[0m   [31mC2 temperature_c > 90[0m   [31mC3 fan_broken[0m
 
 [2m          C1  C2  C3  outcome[0m
-    [2m#1  [0m  [35mF[0m   [35mF[0m   [2m-[0m   false    [2mtest_overheat[0m
-    [2m#2  [0m  [36mT[0m   [2m-[0m   [2m-[0m   true     [2mtest_overheat[0m
+    [2m#1  [0m  [35mF[0m   [35mF[0m   [2m-[0m   false    [2mno alarm when the motor is cool (test_overheat.cpp:12)[0m
+    [2m#2  [0m  [36mT[0m   [2m-[0m   [2m-[0m   true     [2malarm when the motor is very hot (test_overheat.cpp:7)[0m
     [31m+ C2[0m  [35mF[0m   [1m[31mT[0m[0m   [36mT[0m   true     [2mpairs with #1[0m
     [31m+ C3[0m  [35mF[0m   [36mT[0m   [1m[31mF[0m[0m   false    [2mpairs with + C2[0m
 [2m    2 tested, MC/DC needs at least 4[0m

@@ -3,10 +3,15 @@
 ## Loading the module
 
 ```cmake
-list(APPEND CMAKE_MODULE_PATH <condor>/cmake)
-include(Condor)
-# or: find_package(Condor) with -DCondor_DIR=<condor>/cmake
+include(FetchContent)
+FetchContent_Declare(condor
+  GIT_REPOSITORY https://github.com/pcorbineau/condor.git
+  GIT_TAG        main          # pin a release tag once available
+  GIT_SHALLOW    TRUE)
+FetchContent_MakeAvailable(condor)
 ```
+
+Other options, such as `add_subdirectory`, `find_package(Condor)` and `include(Condor)`, are described in [Installation](../getting-started/installation.md#get-condor).
 
 ## `CONDOR_ENABLE`
 
@@ -72,11 +77,20 @@ The full example is in `examples/header-only`.
 ## `condor_add_test`
 
 ```cmake
-condor_add_test(test_target [NAME name] [ARGS ...] [WORKING_DIRECTORY dir])
+condor_add_test(test_target [NAME name] [ARGS ...] [WORKING_DIRECTORY dir]
+                [FRAMEWORK catch2|gtest|none])
 ```
 
 Use this instead of `add_test`. It registers a ctest test with the label `condor`. The test's
 coverage profile is recorded separately, so the report can show which test reached each decision.
+
+**Test cases (Clang):** Catch2 and GoogleTest are detected from the target's link libraries: anything containing `Catch2`,
+or `GTest::gtest`, `gtest_main`, `gmock`, and similar. Condor lists the test cases and runs each one on its own
+with its own coverage profile. Reports then name tests `<ctest test> › <case>` and show each case's `file:line`.
+This costs one process per test case. Use `FRAMEWORK` to override detection, or `FRAMEWORK none` to run the executable as a whole.
+
+With GCC, with plain executables, or if listing the test cases fails, the whole executable counts as one test
+(see `CONDOR_NO_TEST_CASES`).
 
 ## Targets
 

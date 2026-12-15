@@ -8,8 +8,8 @@
           <span class="t-green">C1 temperature_c &gt; 70</span>   <span class="t-red">C2 temperature_c &gt; 90</span>   <span class="t-red">C3 fan_broken</span>
 
 <span class="t-d">          C1  C2  C3  outcome</span>
-    <span class="t-d">#1  </span>  <span class="t-magenta">F</span>   <span class="t-magenta">F</span>   <span class="t-d">-</span>   false    <span class="t-d">test_overheat</span>
-    <span class="t-d">#2  </span>  <span class="t-cyan">T</span>   <span class="t-d">-</span>   <span class="t-d">-</span>   true     <span class="t-d">test_overheat</span>
+    <span class="t-d">#1  </span>  <span class="t-magenta">F</span>   <span class="t-magenta">F</span>   <span class="t-d">-</span>   false    <span class="t-d">no alarm when the motor is cool (test_overheat.cpp:12)</span>
+    <span class="t-d">#2  </span>  <span class="t-cyan">T</span>   <span class="t-d">-</span>   <span class="t-d">-</span>   true     <span class="t-d">alarm when the motor is very hot (test_overheat.cpp:7)</span>
     <span class="t-red">+ C2</span>  <span class="t-magenta">F</span>   <span class="t-b"><span class="t-red">T</span></span>   <span class="t-cyan">T</span>   true     <span class="t-d">pairs with #1</span>
     <span class="t-red">+ C3</span>  <span class="t-magenta">F</span>   <span class="t-cyan">T</span>   <span class="t-b"><span class="t-red">F</span></span>   false    <span class="t-d">pairs with + C2</span>
 <span class="t-d">    2 tested, MC/DC needs at least 4</span>

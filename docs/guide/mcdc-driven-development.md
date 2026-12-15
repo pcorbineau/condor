@@ -33,6 +33,9 @@ This lists only the decisions on lines that changed since `origin/main`, plus un
 
 ## Using Condor with an AI agent
 
+With Clang and Catch2 or GoogleTest, every tested input names the exact test case that produced it, with its `file:line`
+(`test_cases` in the JSON). An agent can open that test case and extend it next to similar tests.
+
 The JSON report is a stable machine interface (`schema_version: 1`). Every gap has
 a structured `need` vector, an `expect` outcome, and a human-readable `description`. For each decision,
 `suggested_tests` gives a small set of new tests that together close all of its gaps.
