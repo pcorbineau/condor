@@ -228,7 +228,7 @@ svg.bdd .edge-label.unknown { fill: var(--muted); }
 .tc:hover .tc-pop, .tc:focus .tc-pop, .tc:focus-within .tc-pop { display: block; }
 .tc-where { display: block; padding: 6px 10px; font: 600 11px var(--mono); color: var(--muted);
   background: var(--bg); border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; }
-.tc-pop pre { margin: 0; padding: 8px 10px; font: 12px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
+.tc-code { display: block; margin: 0; padding: 8px 10px; font: 12px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
 
 /* Expand all / Collapse all (details.js) */
 .toolbar { display: flex; justify-content: flex-end; margin: -6px 0 10px; }
