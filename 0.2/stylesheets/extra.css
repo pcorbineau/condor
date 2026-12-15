@@ -1,0 +1,282 @@
+/* Map the theme onto the condor palette (demo/report/palette.css). */
+body[data-md-color-scheme][data-md-color-scheme] {
+  --md-primary-fg-color: var(--condor-accent);
+  --md-primary-fg-color--light: var(--condor-accent);
+  --md-primary-fg-color--dark: var(--condor-accent);
+  --md-primary-bg-color: #ffffff;
+  --md-accent-fg-color: var(--condor-accent);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--condor-accent) 12%, transparent);
+  --md-accent-bg-color: #ffffff;
+  --md-typeset-a-color: var(--condor-accent);
+  --md-default-bg-color: var(--condor-bg);
+  --md-default-bg-color--light: color-mix(in srgb, var(--condor-surface) 70%, transparent);
+  --md-default-bg-color--lighter: color-mix(in srgb, var(--condor-surface) 30%, transparent);
+  --md-default-bg-color--lightest: color-mix(in srgb, var(--condor-surface) 12%, transparent);
+  --md-default-fg-color: var(--condor-text);
+  --md-default-fg-color--light: var(--condor-muted);
+  --md-default-fg-color--lighter: color-mix(in srgb, var(--condor-muted) 45%, transparent);
+  --md-default-fg-color--lightest: var(--condor-border);
+  --md-typeset-color: var(--condor-text);
+  --md-typeset-table-color: var(--condor-border);
+  --md-code-bg-color: var(--condor-surface);
+  --md-code-fg-color: var(--condor-text);
+  --md-admonition-bg-color: var(--condor-surface);
+  --md-admonition-fg-color: var(--condor-text);
+  --md-footer-bg-color: var(--condor-bg);
+  --md-footer-bg-color--dark: var(--condor-bg);
+  --md-footer-fg-color: var(--condor-text);
+  --md-footer-fg-color--light: var(--condor-muted);
+  --md-footer-fg-color--lighter: var(--condor-muted);
+}
+
+/* Header like the report's top bar; code blocks like its cards. */
+.md-header,
+.md-tabs {
+  background-color: var(--condor-surface);
+}
+
+.md-tabs {
+  border-bottom: 1px solid var(--condor-border);
+}
+
+.md-typeset pre > code,
+.md-typeset .md-code__content {
+  border: 1px solid var(--condor-border);
+  border-radius: 8px;
+}
+
+/* Text on accent-colored surfaces (buttons) in dark mode. */
+body[data-md-color-scheme="slate"][data-md-color-scheme="slate"] {
+  --md-primary-bg-color: var(--condor-bg);
+  --md-accent-bg-color: var(--condor-bg);
+}
+
+.md-grid {
+  max-width: initial;
+}
+
+.condor-hero {
+  text-align: center;
+  margin: 2rem 0 1.5rem;
+}
+
+.condor-hero h1 {
+  font-size: 3.2rem;
+  font-weight: 800;
+  margin-bottom: 0.2rem;
+  color: var(--md-default-fg-color);
+}
+
+.condor-tagline {
+  font-size: 1.4rem;
+  color: var(--md-default-fg-color--light);
+  margin-top: 0;
+}
+
+.condor-hero .md-button {
+  margin: 0.3rem;
+}
+
+/* Screenshots and terminal previews: thin border, faint accent halo and a
+   soft shadow, so they stand out from a page using the same theme. */
+.md-typeset img.condor-shot,
+.md-typeset .condor-term {
+  border: 1px solid var(--condor-border);
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--condor-accent) 10%, transparent),
+    0 22px 44px -18px rgba(15, 17, 21, 0.35);
+}
+
+[data-md-color-scheme="slate"] .md-typeset img.condor-shot,
+[data-md-color-scheme="slate"] .md-typeset .condor-term {
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--condor-accent) 14%, transparent),
+    0 22px 44px -18px rgba(0, 0, 0, 0.8);
+}
+
+.md-typeset img.condor-shot {
+  display: block;
+  margin: 2rem auto;
+  max-width: min(100%, 1100px);
+}
+
+.md-typeset img.condor-shot--terminal {
+  max-width: min(100%, 820px);
+}
+
+/* Terminal previews (docs/snippets/terminal, made by tools/docs/terminals.py) */
+.md-typeset .condor-term {
+  margin: 1.5rem 0;
+  overflow: hidden;
+  background: var(--condor-surface);
+}
+.condor-term__bar {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 12px;
+  background: var(--condor-bg);
+  border-bottom: 1px solid var(--condor-border);
+}
+.condor-term__bar span { width: 10px; height: 10px; border-radius: 50%; background: #ff5f56; }
+.condor-term__bar span:nth-child(2) { background: #ffbd2e; }
+.condor-term__bar span:nth-child(3) { background: #27c93f; }
+.condor-term__bar em { margin-left: 8px; font-style: normal; font-size: .7rem; color: var(--condor-muted); }
+.md-typeset pre.condor-term__body {
+  margin: 0; padding: 14px 18px; overflow-x: auto;
+  font: .72rem/1.55 var(--md-code-font-family, monospace);
+  color: var(--condor-text); background: transparent;
+}
+.condor-term .t-b { font-weight: 700; }
+.condor-term .t-d { color: var(--condor-muted); }
+.condor-term .t-red { color: var(--condor-bad); }
+.condor-term .t-green { color: var(--condor-ok); }
+.condor-term .t-yellow { color: var(--condor-warn); }
+.condor-term .t-cyan { color: var(--condor-true); }
+.condor-term .t-magenta { color: #a21caf; }
+[data-md-color-scheme="slate"] .condor-term .t-magenta { color: #f0abfc; }
+.condor-term .t-prompt { color: var(--condor-accent); }
+
+.condor-center {
+  text-align: center;
+}
+
+.condor-center .md-button {
+  margin: 0.3rem;
+}
+
+.md-typeset .grid.cards .lg {
+  font-size: 1.6em;
+  vertical-align: middle;
+  color: var(--md-accent-fg-color);
+}
+
+.condor-home {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.condor-home > h2 {
+  text-align: center;
+  margin-top: 2.5rem;
+}
+
+.md-typeset img.condor-shot:not(.condor-shot--terminal) {
+  max-height: 900px;
+  object-fit: cover;
+  object-position: top;
+}
+
+.condor-home .grid.cards {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+/* Catchy link under the "Read it in your browser" title */
+.md-typeset .condor-kicker {
+  text-align: center;
+  margin: -0.6rem 0 1.2rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.md-typeset .condor-kicker a {
+  color: var(--md-accent-fg-color);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  transition: border-color .15s;
+}
+.md-typeset .condor-kicker a:hover { border-bottom-color: currentColor; }
+
+/* Screenshots matching the active color scheme */
+[data-md-color-scheme="default"] .condor-dark,
+[data-md-color-scheme="slate"] .condor-light { display: none !important; }
+
+/* Compact tables */
+.md-typeset table:not([class]) {
+  font-size: .68rem;
+  line-height: 1.45;
+  border: 1px solid var(--condor-border);
+  border-radius: 10px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  box-shadow: none;
+}
+.md-typeset table:not([class]) th {
+  padding: .45em .9em;
+  font-weight: 600;
+  font-size: .64rem;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: var(--condor-muted);
+  background: var(--condor-bg);
+  border-bottom: 1px solid var(--condor-border);
+}
+.md-typeset table:not([class]) td {
+  padding: .4em .9em;
+  vertical-align: top;
+  border-top: 1px solid var(--condor-border);
+}
+.md-typeset table:not([class]) tbody tr:first-child td { border-top: 0; }
+.md-typeset table:not([class]) tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--condor-bg) 60%, transparent);
+}
+.md-typeset table:not([class]) tbody tr:hover {
+  background: color-mix(in srgb, var(--condor-accent) 6%, transparent);
+}
+.md-typeset table:not([class]) code { font-size: .92em; }
+
+/* Definition lists as a two-column card */
+.md-typeset dl {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) 1fr;
+  margin: 1.2rem 0;
+  border: 1px solid var(--condor-border);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: .72rem;
+  line-height: 1.55;
+}
+.md-typeset dl dt,
+.md-typeset dl dd {
+  margin: 0;
+  padding: .55em .9em;
+  border-top: 1px solid var(--condor-border);
+}
+.md-typeset dl dt:first-of-type,
+.md-typeset dl dt:first-of-type + dd { border-top: 0; }
+.md-typeset dl dt {
+  font-weight: 600;
+  color: var(--condor-accent);
+  background: var(--condor-bg);
+  border-right: 1px solid var(--condor-border);
+}
+.md-typeset dl dd p { margin: 0; }
+.md-typeset dl dd p + p { margin-top: .4em; }
+@media screen and (max-width: 40em) {
+  .md-typeset dl { grid-template-columns: 1fr; }
+  .md-typeset dl dt { border-right: 0; }
+  .md-typeset dl dd { border-top: 0; padding-top: 0; }
+}
+.md-typeset dl dd { margin-left: 0 !important; }
+.md-typeset table:not([class]) td:first-child { white-space: nowrap; }
+
+/* Table colors (accent from the shared palette) */
+.md-typeset table:not([class]) {
+  border-top: 3px solid var(--condor-accent);
+}
+.md-typeset table:not([class]) th {
+  color: var(--condor-accent);
+  background: color-mix(in srgb, var(--condor-accent) 9%, var(--condor-surface));
+  border-bottom-color: color-mix(in srgb, var(--condor-accent) 25%, transparent);
+}
+.md-typeset table:not([class]) tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--condor-accent) 3.5%, transparent);
+}
+.md-typeset table:not([class]) tbody tr:hover {
+  background: color-mix(in srgb, var(--condor-accent) 8%, transparent);
+  box-shadow: inset 3px 0 0 var(--condor-accent);
+}
+.md-typeset table:not([class]) td:first-child code {
+  color: var(--condor-accent);
+  background: color-mix(in srgb, var(--condor-accent) 11%, transparent);
+  font-weight: 600;
+}
