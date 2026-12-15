@@ -1,3 +1,56 @@
+/* Map the theme onto the condor palette (demo/report/palette.css). */
+body[data-md-color-scheme][data-md-color-scheme] {
+  --md-primary-fg-color: var(--condor-accent);
+  --md-primary-fg-color--light: var(--condor-accent);
+  --md-primary-fg-color--dark: var(--condor-accent);
+  --md-primary-bg-color: #ffffff;
+  --md-accent-fg-color: var(--condor-accent);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--condor-accent) 12%, transparent);
+  --md-accent-bg-color: #ffffff;
+  --md-typeset-a-color: var(--condor-accent);
+  --md-default-bg-color: var(--condor-bg);
+  --md-default-bg-color--light: color-mix(in srgb, var(--condor-surface) 70%, transparent);
+  --md-default-bg-color--lighter: color-mix(in srgb, var(--condor-surface) 30%, transparent);
+  --md-default-bg-color--lightest: color-mix(in srgb, var(--condor-surface) 12%, transparent);
+  --md-default-fg-color: var(--condor-text);
+  --md-default-fg-color--light: var(--condor-muted);
+  --md-default-fg-color--lighter: color-mix(in srgb, var(--condor-muted) 45%, transparent);
+  --md-default-fg-color--lightest: var(--condor-border);
+  --md-typeset-color: var(--condor-text);
+  --md-typeset-table-color: var(--condor-border);
+  --md-code-bg-color: var(--condor-surface);
+  --md-code-fg-color: var(--condor-text);
+  --md-admonition-bg-color: var(--condor-surface);
+  --md-admonition-fg-color: var(--condor-text);
+  --md-footer-bg-color: var(--condor-bg);
+  --md-footer-bg-color--dark: var(--condor-bg);
+  --md-footer-fg-color: var(--condor-text);
+  --md-footer-fg-color--light: var(--condor-muted);
+  --md-footer-fg-color--lighter: var(--condor-muted);
+}
+
+/* Header like the report's top bar; code blocks like its cards. */
+.md-header,
+.md-tabs {
+  background-color: var(--condor-surface);
+}
+
+.md-tabs {
+  border-bottom: 1px solid var(--condor-border);
+}
+
+.md-typeset pre > code,
+.md-typeset .md-code__content {
+  border: 1px solid var(--condor-border);
+  border-radius: 8px;
+}
+
+/* Text on accent-colored surfaces (buttons) in dark mode. */
+body[data-md-color-scheme="slate"][data-md-color-scheme="slate"] {
+  --md-primary-bg-color: var(--condor-bg);
+  --md-accent-bg-color: var(--condor-bg);
+}
+
 .md-grid {
   max-width: initial;
 }
