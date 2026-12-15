@@ -35,7 +35,7 @@ cmake --build build --target condor
 
 ## Read it in your browser
 
-<p class="condor-kicker"><a href="demo/report/files/src_overheat.cpp.html">Not a mockup. Click to explore the real report →</a></p>
+<p class="condor-kicker"><a href="demo/report/files/src_overheat.cpp.html">Live demo: click the report below and explore it ↓</a></p>
 
 [![Condor HTML report](assets/hero-html.png){ .condor-shot }](demo/report/files/src_overheat.cpp.html)
 
