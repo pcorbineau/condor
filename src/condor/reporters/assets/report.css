@@ -220,7 +220,7 @@ svg.bdd .edge-label.unknown { fill: var(--muted); }
 .tc { position: relative; border-bottom: 1px dotted var(--accent); color: var(--accent); cursor: help; outline: none; }
 .tc-pop {
   display: none; position: absolute; z-index: 10; left: 0; top: calc(100% + 6px);
-  min-width: 320px; max-width: 560px; padding: 0;
+  min-width: 320px; max-width: min(680px, 90vw); padding: 0;
   text-align: left; color: var(--text); background: var(--surface);
   border: 1px solid var(--border); border-radius: 8px;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent), 0 16px 32px -12px rgba(0, 0, 0, .35);
@@ -228,7 +228,11 @@ svg.bdd .edge-label.unknown { fill: var(--muted); }
 .tc:hover .tc-pop, .tc:focus .tc-pop, .tc:focus-within .tc-pop { display: block; }
 .tc-where { display: block; padding: 6px 10px; font: 600 11px var(--mono); color: var(--muted);
   background: var(--bg); border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; }
-.tc-code { display: block; margin: 0; padding: 8px 10px; font: 12px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
+.tc-code { display: block; padding: 6px 0; font: 12px/1.55 var(--mono); overflow: auto; max-height: 320px; }
+.tc-line { display: block; white-space: pre; padding: 0 10px 0 0; }
+.tc-line.hit { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.tc-ln { display: inline-block; width: 4ch; margin-right: 1.2ch; text-align: right; color: var(--muted); user-select: none; }
+.tc-gap { display: block; padding-left: 3ch; color: var(--muted); line-height: 1.2; }
 
 /* Expand all / Collapse all (details.js) */
 .toolbar { display: flex; justify-content: flex-end; margin: -6px 0 10px; }

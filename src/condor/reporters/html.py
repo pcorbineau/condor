@@ -98,37 +98,66 @@ def _header(r):
                    for c in r.decision.conditions)
 
 
-def _case_code(case, max_lines: int = 20) -> str:
-    """The test case source: from its first line to the matching closing brace."""
+def _case_lines(case, max_lines: int = 400) -> list[tuple[int, str]]:
+    """(line number, text) of a test case, up to its matching closing brace."""
     out, depth, opened = [], 0, False
-    for ln in range(case.line, case.line + max_lines):
+    last = sources.line_count(case.file)
+    for ln in range(case.line, min(last, case.line + max_lines - 1) + 1):
         text = sources.get_line(case.file, ln)
-        out.append(text)
+        out.append((ln, text))
         depth += text.count("{") - text.count("}")
         opened = opened or "{" in text
         if opened and depth <= 0:
             break
-    return "\n".join(out)
+    return out
 
 
-def _test_links(report, tests) -> str:
+def _case_excerpt(case, function: str | None) -> str:
+    """The test case name (first lines), then the lines calling `function`
+    with one line of context; skipped lines become a gap. Without such a
+    call, the first lines of the test case."""
+    lines = _case_lines(case)
+    call = re.compile(rf"\b{re.escape(function)}\s*\(") if function else None
+    hits = [i for i, (_, text) in enumerate(lines) if i > 0 and call and call.search(text)][:8]
+    if hits:
+        keep = {0, 1, len(lines) - 1}
+        for h in hits:
+            keep.update((h - 1, h, h + 1))
+    else:
+        keep = set(range(min(len(lines), 14)))
+    out, prev = [], -1
+    for i in sorted(k for k in keep if 0 <= k < len(lines)):
+        if i != prev + 1:
+            out.append(_t("test_code_gap"))
+        ln, text = lines[i]
+        out.append(_t("test_code_line", cls=" hit" if i in hits else "", ln=ln, code=e(text)))
+        prev = i
+    if prev < len(lines) - 1:
+        out.append(_t("test_code_gap"))
+    return "".join(out)
+
+
+def _test_links(report, tests, function: str | None = None) -> str:
     """Test names; discovered test cases show their code in a hover popup."""
     out = []
     for tid in sorted(tests):
         name, where, case = test_ref(report, tid)
-        if where:
-            out.append(_t("test_link", label=e(name), where=e(where), code=e(_case_code(case))))
-        else:
+        if not where:
             out.append(e(name))
+            continue
+        count = len(_case_lines(case))
+        end = case.line + count - 1
+        span = f"{where}–{end} · {count} lines" if count > 1 else where
+        out.append(_t("test_link", label=e(name), where=e(span), code=_case_excerpt(case, function)))
     return ", ".join(out)
 
 
-def _vectors(r, executed, report=None):
+def _vectors(r, executed, report=None, function=None):
     d = r.decision
     if not d.has_vectors:
         return ""
     rows = [_t("vector_row", index=f"#{k}", cells=_cells(vec), result=_outcome(res),
-               tests=_test_links(report, tests))
+               tests=_test_links(report, tests, function))
             for vec, (k, res, tests) in executed.items()]
     return _t("vectors", count=len(executed), min_tests=r.min_tests, header=_header(r),
               rows="".join(rows) or _t("vectors_empty"))
@@ -236,6 +265,7 @@ def _graph(r):
 def _decision_block(r, report=None):
     d = r.decision
     executed = executed_index(d)
+    function = sources.enclosing_function(d.abs_path, d.line, d.col)
     return _t(
         "decision",
         status=r.status,
@@ -245,12 +275,12 @@ def _decision_block(r, report=None):
         measurable=r.measurable,
         suppressed=(_t("suppressed", reason=e(d.suppressed or "no reason given"))
                     if d.suppressed is not None else ""),
-        vectors=_graph(r) + _vectors(r, executed, report),
+        vectors=_graph(r) + _vectors(r, executed, report, function),
         gaps=_missing(r, executed),
         infeasible=(_t("infeasible", items="".join(
             _t("list_item", text=e(f"{d.conditions[i].id} is infeasible: {w}"))
             for i, w in sorted(r.infeasible.items()))) if r.infeasible else ""),
-        reached=(_t("reached", tests=_test_links(report, d.reached_tests))
+        reached=(_t("reached", tests=_test_links(report, d.reached_tests, function))
                  if d.reached_tests else ""),
     )
 
