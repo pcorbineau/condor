@@ -13,7 +13,7 @@ from importlib import resources
 from pathlib import Path
 from string import Template
 
-from .. import sources
+from .. import sources, syntax
 from . import executed_index, missing_rows, outcome_str, test_ref, val
 
 CSS_NAME = "report.css"
@@ -125,7 +125,7 @@ def _case_code(case, function: str | None) -> tuple[str, str]:
 
     def line(i):
         ln, text = lines[i]
-        return _t("test_code_line", cls=" hit" if i in hits else "", ln=ln, code=e(text))
+        return _t("test_code_line", cls=" hit" if i in hits else "", ln=ln, code=_code(case.file, ln, text))
 
     if hits:
         keep = {0, 1, len(lines) - 1}
@@ -154,7 +154,7 @@ def _test_files(report, files: dict) -> str:
     copies it into the window; without JavaScript the test case is shown)."""
     out = []
     for path, abs_path in sorted(files.items()):
-        lines = "".join(_t("test_code_line", cls="", ln=ln, code=e(sources.get_line(abs_path, ln)))
+        lines = "".join(_t("test_code_line", cls="", ln=ln, code=_code(abs_path, ln))
                         for ln in range(1, sources.line_count(abs_path) + 1))
         out.append(_t("test_file_source", id=_file_id(path), lines=lines))
     return "".join(out)
@@ -314,20 +314,48 @@ def _decision_block(r, report=None, files=None):
     )
 
 
-def _highlight(line_text: str, conds, r):
+def _render(text: str, tokens=(), marks=()) -> str:
+    """HTML for one source line: syntax tokens (start, end, class) and
+    condition marks (start, end, css class, title), in char offsets."""
+    cuts = sorted({0, len(text), *(p for t in tokens for p in t[:2]), *(p for m in marks for p in m[:2])})
+    out, open_mark = [], None
+    for a, b in zip(cuts, cuts[1:]):
+        if a >= b:
+            continue
+        mark = next((m for m in marks if m[0] <= a and b <= m[1]), None)
+        if open_mark is not None and mark is not open_mark:
+            out.append("</span>")
+            open_mark = None
+        if mark is not None and open_mark is None:
+            out.append(_t("condition_open", cls=mark[2], id=e(mark[3], quote=True)))
+            open_mark = mark
+        cls = next((t[2] for t in tokens if t[0] <= a and b <= t[1]), None)
+        piece = e(text[a:b])
+        out.append(_t("syntax_token", cls=cls, text=piece) if cls else piece)
+    if open_mark is not None:
+        out.append("</span>")
+    return "".join(out)
+
+
+def _code(path: str, ln: int, text: str | None = None) -> str:
+    """A highlighted source line."""
+    text = sources.get_line(path, ln) if text is None else text
+    return _render(text, syntax.line_tokens(path, ln))
+
+
+def _highlight(path: str, ln: int, line_text: str, conds, r):
     raw = line_text.encode("utf-8")
-    pieces, pos = [], 0
+    marks = []
     for c in sorted(conds, key=lambda c: c.col):
         s = c.col - 1
         end = s + len(c.text.encode("utf-8"))
-        if s < pos or end > len(raw):
+        if end > len(raw):
             continue
-        pieces.append(e(raw[pos:s].decode("utf-8", "replace")))
-        pieces.append(_t("condition_span", cls=_cond_cls(r, c.index), id=e(f"{c.id}: {c.text}"),
-                         text=e(raw[s:end].decode("utf-8", "replace"))))
-        pos = end
-    pieces.append(e(raw[pos:].decode("utf-8", "replace")))
-    return "".join(pieces)
+        a, b = len(raw[:s].decode("utf-8", "replace")), len(raw[:end].decode("utf-8", "replace"))
+        if marks and a < marks[-1][1]:
+            continue
+        marks.append((a, b, _cond_cls(r, c.index), f"{c.id}: {c.text}"))
+    return _render(line_text, syntax.line_tokens(path, ln), marks)
 
 
 def _file_page(report, f, back=None):
@@ -350,9 +378,9 @@ def _file_page(report, f, back=None):
         items = conds_by_line.get(ln, [])
         if items:
             r0 = items[0][1]
-            code = _highlight(text, [c for c, r in items if r is r0], r0)
+            code = _highlight(f.abs_path, ln, text, [c for c, r in items if r is r0], r0)
         else:
-            code = e(text)
+            code = _code(f.abs_path, ln, text)
         lines.append(_t("source_line", cls=status_by_line.get(ln, ""), ln=ln, code=code))
         lines += [_decision_block(r, report, test_files) for r in by_end.get(ln, [])]
     body = _t("file", path=e(f.path), stats=_stats(f.totals, report.threshold,
