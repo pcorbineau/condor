@@ -32,6 +32,17 @@ class ExprTest(unittest.TestCase):
         e = expr.parse(text, spans_of(text, ["f(1, 2) > 0", "ok"]))
         self.assertEqual(e.evaluate([False, True]), (True, (False, True)))
 
+    def test_graph(self):
+        text = "a && (b || c)"
+        entry, edges = expr.graph(expr.parse(text, spans_of(text, ["a", "b", "c"])))
+        self.assertEqual(entry, 0)
+        self.assertEqual(edges, {0: (1, False), 1: (True, 2), 2: (True, False)})
+
+    def test_graph_not(self):
+        text = "!a || b"
+        _, edges = expr.graph(expr.parse(text, spans_of(text, ["a", "b"])))
+        self.assertEqual(edges, {0: (1, True), 1: (True, False)})
+
     def test_unparseable(self):
         text = "a ? b : c"
         with self.assertRaises(expr.ParseError):

@@ -90,6 +90,7 @@ class DecisionResult:
     gaps: list[Gap]
     suggestions: list[Suggestion]
     expr_known: bool
+    graph: Optional[tuple] = None   # (entry, {cond: (on_true, on_false)})
 
     @property
     def status(self) -> str:

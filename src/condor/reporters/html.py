@@ -1,7 +1,7 @@
 """Static HTML report (no JavaScript, works offline).
 
-Markup lives in assets/templates/*.html (string.Template syntax) and the
-stylesheet in assets/report.css, which is copied next to index.html.
+Markup lives in assets/templates (*.html, *.svg; string.Template syntax) and
+the stylesheet in assets/report.css, which is copied next to index.html.
 """
 
 from __future__ import annotations
@@ -14,10 +14,14 @@ from pathlib import Path
 from string import Template
 
 from .. import sources
-from . import cond_label, gap_sentence, outcome_str, val
+from . import outcome_str, val
 
 CSS_NAME = "report.css"
 e = html.escape
+
+# Decision graph geometry (px)
+NODE_W, NODE_H, STEP, TERM_W = 118, 44, 150, 64
+ARC_BASE, ARC_GROW, MARGIN = 34, 18, 10
 
 
 def _asset(*parts) -> str:
@@ -26,7 +30,9 @@ def _asset(*parts) -> str:
 
 @lru_cache(maxsize=None)
 def _template(name: str) -> Template:
-    return Template(_asset("templates", f"{name}.html").rstrip("\n"))
+    if "." not in name:
+        name += ".html"
+    return Template(_asset("templates", name).rstrip("\n"))
 
 
 def _t(name: str, **values) -> str:
@@ -38,11 +44,26 @@ def _file_page_name(path: str) -> str:
 
 
 def _bar(pct):
-    return _t("bar", width=f"{pct:.1f}")
+    cls = "high" if pct >= 100 else ("mid" if pct >= 50 else "low")
+    return _t("bar", cls=cls, width=f"{pct:.1f}")
 
 
-def _items(texts):
-    return "".join(_t("list_item", text=e(x)) for x in texts)
+def _cond_cls(r, i):
+    if i in r.infeasible:
+        return "inf"
+    return "ok" if r.covered[i] else "miss"
+
+
+def _short(text, n=14):
+    return text if len(text) <= n else text[:n - 1] + "…"
+
+
+def _stats(totals, threshold, passed):
+    missing = totals.conditions - totals.conditions_covered
+    return _t("stats", percent=f"{totals.percent:.1f}", threshold=f"{threshold:g}",
+              verdict_cls="pass" if passed else "fail", verdict_label="pass" if passed else "fail",
+              conditions=f"{totals.conditions_covered} / {totals.conditions}",
+              decisions=f"{totals.decisions_covered} / {totals.decisions}", missing=missing)
 
 
 def _diags(report):
@@ -52,22 +73,155 @@ def _diags(report):
         for d in report.diagnostics)
 
 
-def _vectors(r):
+# ---------------------------------------------------------------- tables
+
+
+def _outcome(x):
+    cls = "u" if x is None else ("t" if x else "f")
+    return _t("outcome", cls=cls, label=outcome_str(x))
+
+
+def _cells(vec, target=None):
+    out = []
+    for i, x in enumerate(vec):
+        vcls = "x" if x is None else ("t" if x else "f")
+        out.append(_t("vector_cell", cls="target" if i == target else "", value=val(x), value_cls=vcls))
+    return "".join(out)
+
+
+def _header(r):
+    return "".join(_t("vector_header_cell", cls=_cond_cls(r, c.index), id=c.id, label=e(_short(c.text, 18)))
+                   for c in r.decision.conditions)
+
+
+def _vectors(r, executed):
     d = r.decision
     if not d.has_vectors:
         return ""
-    header = "".join(_t("vector_header_cell", label=e(cond_label(c, 16))) for c in d.conditions)
-    rows = []
-    for k, (vec, (res, tests)) in enumerate(sorted(d.vectors.items(), key=lambda kv: str(kv[0])), 1):
-        cells = "".join(_t("vector_cell", value=val(x)) for x in vec)
-        rows.append(_t("vector_row", index=k, cells=cells, result=outcome_str(res),
-                       tests=e(", ".join(sorted(tests)))))
-    return _t("vectors", count=len(d.vectors), min_tests=r.min_tests, header=header,
+    rows = [_t("vector_row", index=f"#{k}", cells=_cells(vec), result=_outcome(res),
+               tests=e(", ".join(sorted(tests))))
+            for vec, (k, res, tests) in executed.items()]
+    return _t("vectors", count=len(executed), min_tests=r.min_tests, header=_header(r),
               rows="".join(rows) or _t("vectors_empty"))
+
+
+def _missing(r, executed):
+    if not r.gaps:
+        return ""
+    groups = {}
+    for g in r.gaps:
+        groups.setdefault(g.need, []).append(g)
+    rows = []
+    for need, gaps in groups.items():
+        covers = ", ".join(g.condition.id for g in gaps)
+        if need is None:
+            rows += [_t("missing_note_row", covers=g.condition.id, note=e(g.note or "No suggestion."))
+                     for g in gaps]
+            continue
+        pairs = []
+        for g in gaps:
+            p = g.pair_with
+            if p is None:
+                continue
+            if p.executed and p.values in executed:
+                ref = f"#{executed[p.values][0]}"
+            elif p.values in groups:
+                ref = "+ " + ", ".join(x.condition.id for x in groups[p.values])
+            else:
+                ref = " ".join(val(x) for x in p.values)
+            pairs.append(f"{g.condition.id} ↔ {ref}")
+        target = gaps[0].condition.index if len(gaps) == 1 else None
+        rows.append(_t("missing_row", covers=covers, cells=_cells(need, target),
+                       result=_outcome(gaps[0].expect), pairs=e("; ".join(pairs))))
+    return _t("missing", header=_header(r), rows="".join(rows))
+
+
+# ---------------------------------------------------------------- graph
+
+
+def _graph(r):
+    if not r.graph:
+        return ""
+    d = r.decision
+    entry, edges = r.graph
+    n = len(d.conditions)
+
+    def dist(i, target):
+        return (n - i) if isinstance(target, bool) else (target - i)
+
+    def arc(k):
+        return ARC_BASE + ARC_GROW * (k - 1)
+
+    # Bezier peaks reach ~3/4 of the control height.
+    hmax = 0.75 * max(arc(dist(i, t)) for i, ts in edges.items() for t in ts)
+    top = MARGIN + hmax + 8
+    width = 2 * MARGIN + 24 + n * STEP + TERM_W
+    height = top + NODE_H + hmax + 12 + MARGIN
+
+    def x_of(target):
+        if target is True or target is False:
+            return MARGIN + 24 + n * STEP
+        return MARGIN + 24 + target * STEP
+
+    taken = {}
+    if d.has_vectors:
+        for vec in d.vectors:
+            for i, v in enumerate(vec):
+                if v is not None:
+                    taken[(i, v)] = True
+
+    nodes, arcs = [], []
+    for c in d.conditions:
+        x = x_of(c.index)
+        nodes.append(_t("graph_node.svg", cls=_cond_cls(r, c.index), title=e(f"{c.id}: {c.text}"),
+                        x=x, y=top, w=NODE_W, h=NODE_H, cx=x + NODE_W / 2, y1=top + 17, y2=top + 34,
+                        id=c.id, text=e(_short(c.text))))
+    tx = x_of(True)
+    for outcome, label in ((True, "true"), (False, "false")):
+        y = top - 4 if outcome else top + NODE_H / 2 + 2
+        nodes.append(_t("graph_terminal.svg", cls="t" if outcome else "f", x=tx, y=y, w=TERM_W,
+                        h=NODE_H / 2 + 2, r=11, cx=tx + TERM_W / 2, cy=y + 16, label=label))
+
+    for i, (on_true, on_false) in sorted(edges.items()):
+        for value, target in ((True, on_true), (False, on_false)):
+            h = arc(dist(i, target))
+            x1 = x_of(i) + NODE_W * 0.7
+            x2 = x_of(target) + (TERM_W * 0.5 if isinstance(target, bool) else NODE_W * 0.3)
+            if value:
+                y1 = top
+                y2 = top - 4 if target is True else top
+                yc = y1 - h
+            else:
+                y1 = top + NODE_H
+                y2 = top + NODE_H + 4 if target is False else top + NODE_H
+                yc = y1 + h
+            if not d.has_vectors:
+                cls = "unknown"
+            else:
+                cls = "taken" if taken.get((i, value)) else "missed"
+            tname = target if not isinstance(target, bool) else ("outcome true" if target else "outcome false")
+            if not isinstance(tname, str):
+                tname = d.conditions[tname].id
+            arcs.append(_t("graph_edge.svg", cls=cls,
+                           d=f"M{x1:.0f},{y1:.0f} C{x1:.0f},{yc:.0f} {x2:.0f},{yc:.0f} {x2:.0f},{y2:.0f}",
+                           title=e(f"{d.conditions[i].id} = {'T' if value else 'F'} → {tname} ({cls})"),
+                           lx=f"{x1 + 4:.0f}", ly=f"{(y1 - 6) if value else (y1 + 14):.0f}",
+                           label="T" if value else "F"))
+    ex = x_of(entry)
+    arcs.append(_t("graph_edge.svg", cls="taken" if d.executed else "missed",
+                   d=f"M{MARGIN},{top + NODE_H / 2:.0f} L{ex - 2},{top + NODE_H / 2:.0f}",
+                   title="entry", lx=MARGIN, ly=top + NODE_H / 2 - 6, label=""))
+    svg = _t("graph.svg", width=width, height=height, edges="\n".join(arcs), nodes="\n".join(nodes))
+    return _t("graph_section", svg=svg)
+
+
+# ---------------------------------------------------------------- pages
 
 
 def _decision_block(r):
     d = r.decision
+    executed = {vec: (k, res, tests) for k, (vec, (res, tests)) in enumerate(
+        sorted(d.vectors.items(), key=lambda kv: str(kv[0])), 1)}
     return _t(
         "decision",
         open=" open" if r.status in ("partial", "not_reached") else "",
@@ -78,13 +232,13 @@ def _decision_block(r):
         measurable=r.measurable,
         suppressed=(_t("suppressed", reason=e(d.suppressed or "no reason given"))
                     if d.suppressed is not None else ""),
-        vectors=_vectors(r),
+        vectors=_graph(r) + _vectors(r, executed),
+        gaps=_missing(r, executed),
+        infeasible=(_t("infeasible", items="".join(
+            _t("list_item", text=e(f"{d.conditions[i].id} is infeasible: {w}"))
+            for i, w in sorted(r.infeasible.items()))) if r.infeasible else ""),
         reached=(_t("reached", tests=e(", ".join(sorted(d.reached_tests))))
                  if d.reached_tests else ""),
-        gaps=_t("gaps", items=_items(gap_sentence(r, g) for g in r.gaps)) if r.gaps else "",
-        infeasible=(_t("infeasible", items=_items(
-            f"{d.conditions[i].id} infeasible: {w}" for i, w in sorted(r.infeasible.items())))
-            if r.infeasible else ""),
     )
 
 
@@ -93,19 +247,18 @@ def _highlight(line_text: str, conds, r):
     pieces, pos = [], 0
     for c in sorted(conds, key=lambda c: c.col):
         s = c.col - 1
-        end = s + len(c.text.encode("utf-8")) if c.text != c.id else s
+        end = s + len(c.text.encode("utf-8"))
         if s < pos or end > len(raw):
             continue
-        cls = "c-inf" if c.index in r.infeasible else ("c-ok" if r.covered[c.index] else "c-miss")
         pieces.append(e(raw[pos:s].decode("utf-8", "replace")))
-        pieces.append(_t("condition_span", cls=cls, id=c.id,
+        pieces.append(_t("condition_span", cls=_cond_cls(r, c.index), id=e(f"{c.id}: {c.text}"),
                          text=e(raw[s:end].decode("utf-8", "replace"))))
         pos = end
     pieces.append(e(raw[pos:].decode("utf-8", "replace")))
     return "".join(pieces)
 
 
-def _file_page(f):
+def _file_page(report, f):
     by_end, conds_by_line, status_by_line = {}, {}, {}
     for r in f.results:
         d = r.decision
@@ -129,11 +282,16 @@ def _file_page(f):
             code = e(text)
         lines.append(_t("source_line", cls=status_by_line.get(ln, ""), ln=ln, code=code))
         lines += [_decision_block(r) for r in by_end.get(ln, [])]
-    t = f.totals
-    body = _t("file", path=e(f.path), conditions=f"{t.conditions_covered}/{t.conditions}",
-              percent=f"{t.percent:.2f}", decisions=f"{t.decisions_covered}/{t.decisions}",
+    body = _t("file", path=e(f.path), stats=_stats(f.totals, report.threshold,
+                                                 f.totals.percent + 1e-9 >= report.threshold),
               lines="\n".join(lines))
-    return _t("page", title=e(f"condor - {f.path}"), css_href=f"../{CSS_NAME}", body=body)
+    return _page(report, f"condor · {f.path}", body, "../")
+
+
+def _page(report, title, body, prefix=""):
+    comp = report.compiler or {}
+    return _t("page", title=e(title), css_href=prefix + CSS_NAME, home_href=prefix + "index.html",
+              compiler=e(f"{comp.get('id', '')} {comp.get('version', '')}".strip()), body=body)
 
 
 def write(report, out_dir: Path) -> Path:
@@ -143,22 +301,17 @@ def write(report, out_dir: Path) -> Path:
     rows = []
     for f in report.files:
         name = _file_page_name(f.path)
-        (out_dir / "files" / name).write_text(_file_page(f), encoding="utf-8")
+        (out_dir / "files" / name).write_text(_file_page(report, f), encoding="utf-8")
         t = f.totals
         rows.append(_t("index_row", href=name, path=e(f.path),
-                       decisions=f"{t.decisions_covered}/{t.decisions}",
-                       conditions=f"{t.conditions_covered}/{t.conditions}",
-                       bar=_bar(t.percent), percent=f"{t.percent:.2f}"))
+                       decisions=f"{t.decisions_covered} / {t.decisions}",
+                       conditions=f"{t.conditions_covered} / {t.conditions}",
+                       bar=_bar(t.percent), percent=f"{t.percent:.1f}"))
     t = report.totals
-    verdict = _t("verdict_pass" if report.passed else "verdict_fail",
-                 percent=f"{t.percent:.2f}", threshold=f"{report.threshold:g}")
-    comp = report.compiler or {}
-    body = _t("index", compiler=e(f"{comp.get('id', '')} {comp.get('version', '')}".strip()),
-              verdict=verdict, diagnostics=_diags(report), rows="\n".join(rows),
-              decisions=f"{t.decisions_covered}/{t.decisions}",
-              conditions=f"{t.conditions_covered}/{t.conditions}",
-              bar=_bar(t.percent), percent=f"{t.percent:.2f}")
+    body = _t("index", stats=_stats(t, report.threshold, report.passed), diagnostics=_diags(report),
+              rows="\n".join(rows), decisions=f"{t.decisions_covered} / {t.decisions}",
+              conditions=f"{t.conditions_covered} / {t.conditions}",
+              bar=_bar(t.percent), percent=f"{t.percent:.1f}")
     index = out_dir / "index.html"
-    index.write_text(_t("page", title="condor - MC/DC report", css_href=CSS_NAME, body=body),
-                     encoding="utf-8")
+    index.write_text(_page(report, "condor · MC/DC report", body), encoding="utf-8")
     return index

@@ -90,7 +90,8 @@ def analyze(d: Decision) -> DecisionResult:
                 if note and note not in g.note:
                     g.note = (g.note + " " + note).strip()
 
-    return DecisionResult(d, covered, infeasible, gaps, suggestions, ex is not None)
+    return DecisionResult(d, covered, infeasible, gaps, suggestions, ex is not None,
+                          expr_mod.graph(ex) if ex else None)
 
 
 def _gcc_note(d, i) -> str:

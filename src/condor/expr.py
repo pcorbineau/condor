@@ -140,6 +140,29 @@ def parse(text: str, spans: list[tuple[int, int]]) -> Expr:
     return Expr(tokenize(text, spans), len(spans))
 
 
+def graph(e: Expr) -> tuple[object, dict]:
+    """Binary decision diagram of the short-circuit evaluation.
+
+    Returns (entry, {condition: (true_successor, false_successor)}), where a
+    successor is a condition index or the outcome True/False.
+    """
+    edges = {}
+
+    def build(node, on_true, on_false):
+        kind = node[0]
+        if kind == "atom":
+            edges[node[1]] = (on_true, on_false)
+            return node[1]
+        if kind == "not":
+            return build(node[1], on_false, on_true)
+        right = build(node[2], on_true, on_false)
+        if kind == "and":
+            return build(node[1], right, on_false)
+        return build(node[1], on_true, right)
+
+    return build(e.tree, True, False), edges
+
+
 def outcome(expr: Expr, vec) -> Optional[bool]:
     """Outcome for a (possibly partial) vector; None if undetermined."""
     vals = [bool(v) if v is not None else False for v in vec]

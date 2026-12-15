@@ -1,9 +1,12 @@
-<h1>condor - MC/DC report</h1>
-<p class="muted">$compiler</p>
-$verdict
+<h1>Overview</h1>
+$stats
 $diagnostics
-<table class="sum">
-<tr><th>File</th><th>Decisions</th><th>Conditions</th><th>MC/DC</th></tr>
+<section class="card">
+<table class="files">
+<thead><tr><th>File</th><th class="num">Decisions</th><th class="num">Conditions</th><th class="cov">MC/DC</th></tr></thead>
+<tbody>
 $rows
-<tr><th>TOTAL</th><th>$decisions</th><th>$conditions</th><th>$bar $percent%</th></tr>
+</tbody>
+<tfoot><tr><th>Total</th><th class="num">$decisions</th><th class="num">$conditions</th><th class="cov">$bar<span class="pct">$percent%</span></th></tr></tfoot>
 </table>
+</section>

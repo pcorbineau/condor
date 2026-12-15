@@ -109,7 +109,9 @@ class AnalysisTest(unittest.TestCase):
             index = html_rep.write(report, Path(tmp))
             self.assertTrue((Path(tmp) / "report.css").is_file())
             page = (Path(tmp) / "files" / "decisions.c.html").read_text()
-            self.assertIn('class="c-miss"', page)
+            self.assertIn('class="cond miss"', page)
+            self.assertIn('<svg class="bdd"', page)
+            self.assertIn('class="edge missed"', page)
             self.assertIn("report.css", index.read_text())
 
     def _validate(self, data):

@@ -1,0 +1,1 @@
+<g class="terminal $cls"><rect x="$x" y="$y" width="$w" height="$h" rx="$r"/><text x="$cx" y="$cy">$label</text></g>

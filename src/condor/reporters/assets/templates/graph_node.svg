@@ -1,0 +1,1 @@
+<g class="node $cls"><title>$title</title><rect x="$x" y="$y" width="$w" height="$h" rx="8"/><text class="cid" x="$cx" y="$y1">$id</text><text class="ctext" x="$cx" y="$y2">$text</text></g>
