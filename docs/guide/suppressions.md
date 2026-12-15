@@ -1,11 +1,8 @@
 # Suppressions
 
-To accept a gap on purpose, put a comment on the decision's line or on the line above it:
+To accept a gap on purpose, put a comment on the decision's line:
 
 ```c
-// condor-ignore: defensive check, hardware guarantees ready && !busy
-if (ready && !busy) { ... }
-
 if (x > 0 && y > 0) { ... }  // condor-ignore: legacy API, covered by system tests
 ```
 
@@ -24,7 +21,7 @@ bool legacy_b(int x, int y) { return x > 0 || y > 0; }
 
 | Comment | Applies to |
 |---|---|
-| `condor-ignore[: reason]` | its own line and the next one |
+| `condor-ignore[: reason]` | its own line |
 | `condor-ignore-nextline[: reason]` | the next line |
 | `condor-ignore-begin[: reason]` ... `condor-ignore-end` | every line in between (the reason goes on `begin`) |
 

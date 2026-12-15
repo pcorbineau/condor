@@ -130,5 +130,5 @@ Each condition now has an independence pair. Four tests is the minimum for three
 
 !!! tip "Don't suppress impossible gaps without investigating"
     When Condor asks for an input combination that can't happen, the cause is often a bug or a redundant condition.
-    Use `// condor-ignore: <reason>` only when the logic really is intended.
+    Use `// condor-ignore-nextline: <reason>` only when the logic really is intended.
     See [Suppressions](../guide/suppressions.md).

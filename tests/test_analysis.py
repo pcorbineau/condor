@@ -133,7 +133,7 @@ if __name__ == "__main__":
 
 class SuppressionTest(unittest.TestCase):
     def test_markers(self):
-        """condor-ignore (same line or above), -nextline and -begin/-end, like clang-tidy's NOLINT."""
+        """condor-ignore (same line only), -nextline and -begin/-end, like clang-tidy's NOLINT."""
         from condor import sources
         src = "\n".join([
             "if (a && b) {}  // condor-ignore: same line",          # 1
@@ -147,6 +147,8 @@ class SuppressionTest(unittest.TestCase):
             "if (a && b) {}",                                       # 9
             "// condor-ignore-nextline",                            # 10
             "if (a && b) {}",                                       # 11
+            "// condor-ignore: own line only",                      # 12
+            "if (a && b) {}",                                       # 13
         ]) + "\n"
         with tempfile.TemporaryDirectory() as tmp:
             path = str(Path(tmp) / "s.cpp")
@@ -159,4 +161,5 @@ class SuppressionTest(unittest.TestCase):
             self.assertEqual(got[7], (True, "block"))
             self.assertEqual(got[9], (False, None))
             self.assertEqual(got[11], (True, None))
+            self.assertEqual(sources.suppression(path, 13, 13), (False, None))
             self.assertEqual(sources.suppression(path, 7, 9), (False, None))
