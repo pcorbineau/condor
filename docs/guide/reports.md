@@ -42,11 +42,26 @@ The full source, with decisions highlighted and conditions underlined in their s
 ![HTML file page](../assets/html-file-light.png){ .condor-shot .condor-light }
 ![HTML file page](../assets/html-file-dark.png){ .condor-shot .condor-dark }
 
-With Catch2 or GoogleTest (Clang), test case names are underlined with dots. Hover over one, or focus it with the keyboard, to see its
-`file:line` and its code:
+With Catch2 or GoogleTest (Clang), test case names are underlined with dots. Hover over one, or focus it with the keyboard, to open a popup:
 
-![Test case popup](../assets/test-case-hover-light.png){ .condor-shot .condor-light }
-![Test case popup](../assets/test-case-hover-dark.png){ .condor-shot .condor-dark }
+- The header shows `file:start–end · N lines`.
+- The popup shows the test case's first two lines (its name), then each line that calls the function containing the decision.
+  Those lines are highlighted, with their line numbers and one line of context. Skipped lines are shown as `⋮`.
+- If the test only calls the function indirectly, for example through a helper, the popup shows the first 14 lines instead.
+  Condor finds the function name in the source, so this is best effort.
+- The popup closes 100 ms after the pointer leaves, so you can move into it.
+
+![Test case popup](../assets/test-case-popup-light.png){ .condor-shot .condor-light }
+![Test case popup](../assets/test-case-popup-dark.png){ .condor-shot .condor-dark }
+
+Click **⤢** to expand the popup to 90% of the window. It shows the whole test file with the test case tinted and the calling lines
+highlighted, scrolled to the call. **✕** or ++escape++ closes it. Without JavaScript, the expanded window shows only the test case.
+
+![Expanded test case](../assets/test-case-expanded-light.png){ .condor-shot .condor-light }
+![Expanded test case](../assets/test-case-expanded-dark.png){ .condor-shot .condor-dark }
+
+Source code, popups and the expanded window use C/C++ syntax highlighting. Condor uses [Pygments](https://pygments.org) when it's
+installed, and a built-in highlighter otherwise.
 
 If you host reports next to your docs or a CI dashboard, add a back link:
 

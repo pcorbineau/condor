@@ -68,6 +68,9 @@ You can also run it without installing:
 PYTHONPATH=/path/to/condor/src python -m condor --help
 ```
 
+The CMake targets also run Condor from the checkout like this. Installing with pip includes [Pygments](https://pygments.org) for HTML syntax highlighting.
+Without it, Condor uses a simpler built-in highlighter. To get the richer highlighting when running from a checkout, run `pip install pygments`.
+
 ## Install a supported compiler
 
 === "Linux"

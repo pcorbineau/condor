@@ -215,3 +215,68 @@ svg.bdd .edge-label.unknown { fill: var(--muted); }
 .theme-toggle[data-mode="auto"] .i-auto,
 .theme-toggle[data-mode="light"] .i-light,
 .theme-toggle[data-mode="dark"] .i-dark { display: inline; }
+
+/* Test case names: hover or focus shows file:line and the test code */
+.tc { position: relative; border-bottom: 1px dotted var(--accent); color: var(--accent); cursor: help; outline: none; }
+.tc-pop {
+  position: absolute; z-index: 10; left: 0; top: 100%; margin-top: 6px;
+  min-width: 320px; max-width: min(680px, 90vw); padding: 0;
+  text-align: left; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent), 0 16px 32px -12px rgba(0, 0, 0, .35);
+  /* Hidden, but kept on hover for a moment so the pointer can reach it. */
+  visibility: hidden; opacity: 0;
+  transition: opacity .04s ease .06s, visibility 0s linear .1s;
+}
+/* Invisible bridge over the gap between the name and the popup. */
+.tc-pop::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
+.tc:hover .tc-pop, .tc:focus .tc-pop, .tc:focus-within .tc-pop {
+  visibility: visible; opacity: 1; transition: opacity .12s ease, visibility 0s;
+}
+.tc-where { display: block; padding: 6px 10px; font: 600 11px var(--mono); color: var(--muted);
+  background: var(--bg); border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; }
+.tc-code { display: block; padding: 6px 0; font: 12px/1.55 var(--mono); overflow: auto; max-height: 320px; }
+.tc-line { display: block; white-space: pre; padding: 0 10px 0 0; }
+.tc-line.hit { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.tc-ln { display: inline-block; width: 4ch; margin-right: 1.2ch; text-align: right; color: var(--muted); user-select: none; }
+.tc-gap { display: block; padding-left: 3ch; color: var(--muted); line-height: 1.2; }
+
+/* Expand all / Collapse all (details.js) */
+.toolbar { display: flex; justify-content: flex-end; margin: -6px 0 10px; }
+.expand-all {
+  font: 600 12px system-ui, sans-serif; cursor: pointer;
+  color: var(--accent); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px;
+}
+.expand-all:hover { border-color: var(--accent); }
+
+/* Expanded test case popup: 90% of the window, whole test case */
+.tc-where { display: flex; align-items: center; gap: 8px; }
+.tc-title { flex: 1; }
+.tc-expand { cursor: pointer; font-size: 13px; color: var(--accent); padding: 0 4px; border-radius: 4px; }
+.tc-expand:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.tc-expand input { display: none; }
+.tc-close, .tc-full { display: none; }
+.tc:has(.tc-expand input:checked) .tc-pop {
+  display: flex; flex-direction: column; position: fixed; z-index: 100;
+  inset: 5vh 5vw; min-width: 0; max-width: none; margin: 0;
+  visibility: visible; opacity: 1; transition: none;
+}
+.tc:has(.tc-expand input:checked)::before {
+  content: ""; position: fixed; inset: 0; z-index: 99; background: rgba(15, 17, 21, .45);
+}
+.tc:has(.tc-expand input:checked) .tc-excerpt,
+.tc:has(.tc-expand input:checked) .tc-open { display: none; }
+.tc:has(.tc-expand input:checked) .tc-close { display: inline; }
+.tc:has(.tc-expand input:checked) .tc-full { display: block; flex: 1; max-height: none; font-size: 13px; }
+.tc-line.case { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+
+/* C/C++ syntax colors (condor.syntax; values in palette.css) */
+.s-k { color: var(--condor-syn-k); }
+.s-t { color: var(--condor-syn-t); }
+.s-l { color: var(--condor-syn-l); }
+.s-n { color: var(--condor-syn-n); }
+.s-s { color: var(--condor-syn-s); }
+.s-c { color: var(--condor-syn-c); font-style: italic; }
+.s-p { color: var(--condor-syn-p); }
+.s-f { color: var(--condor-syn-f); }
