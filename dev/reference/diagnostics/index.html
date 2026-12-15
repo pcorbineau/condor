@@ -1277,7 +1277,7 @@
 <tr>
 <td><code>CONDOR_NO_MCDC_DATA</code></td>
 <td>Error (fails <code>condor-check</code>): no MC/DC decision was found. The message lists what <code>llvm-cov</code> exported and which files were skipped, e.g. <code>skipped: 3 not in an instrumented target (e.g. /path/x.cpp)</code></td>
-<td>Check that <code>condor_instrument</code> lists the targets that contain your code and that the code has decisions with 2+ conditions, or use <code>DECISIONS all</code></td>
+<td>Check that <code>condor_instrument</code> lists the targets that contain your code and that the code has decisions with 2+ conditions, and that <code>DECISIONS multi</code> is not hiding single-condition decisions</td>
 </tr>
 <tr>
 <td><code>CONDOR_TEST_NO_PROFILE</code></td>
