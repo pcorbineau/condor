@@ -2,26 +2,7 @@
 
 ## Terminal
 
-```text
-condor - MC/DC report (Clang 22.1.2)
-
-src/overheat.cpp:7:12  partial  1/3 conditions
-      7 |     return temperature_c > 70 || (temperature_c > 90 && fan_broken);
-        |            ^                      x                     x
-          C1 temperature_c > 70   C2 temperature_c > 90   C3 fan_broken
-
-          C1  C2  C3  outcome
-    #1    F   F   -   false    test_overheat
-    #2    T   -   -   true     test_overheat
-    + C2  F   T   T   true     pairs with #1
-    + C3  F   T   F   false    pairs with + C2
-    2 tested, MC/DC needs at least 4
-
-File              Decisions  Conditions    MC/DC
-src/overheat.cpp        0/1         1/3   33.33%
-TOTAL                   0/1         1/3   33.33%
-FAIL: 33.33% (threshold 100%)
-```
+--8<-- "snippets/terminal/reports-terminal.html"
 
 - **Legend**: the line under the source lists the conditions, colored green when covered, red when missing, and dimmed when infeasible.
 - **`#k` rows**: inputs that were tested, with the tests that ran them.

@@ -1,0 +1,17 @@
+$ cmake --build build --target condor
+[1mcondor - MC/DC report (Clang 22.1.2)[0m
+
+[1minclude/ringbuf.hpp:16:13[0m  [33mpartial[0m  0/2 conditions
+  [2m   16 |[0m         if ([1m[31mfull()[0m[0m && [1m[31m!overwrite_[0m[0m) {
+          [31mC1 full()[0m   [31mC2 !overwrite_[0m
+
+[2m          C1  C2  outcome[0m
+    [2m#1  [0m  [35mF[0m   [2m-[0m   false    [2mtest_ringbuf[0m
+    [31m+ C1[0m  [1m[31mT[0m[0m   [36mT[0m   true     [2mpairs with #1[0m
+    [31m+ C2[0m  [36mT[0m   [1m[31mF[0m[0m   false    [2mpairs with + C1[0m
+[2m    1 tested, MC/DC needs at least 3[0m
+
+[1mFile                 Decisions  Conditions    MC/DC[0m
+include/ringbuf.hpp        0/1         0/2    0.00%
+[1mTOTAL                      0/1         0/2    0.00%[0m
+[31mFAIL: 0.00% (threshold 100%)[0m

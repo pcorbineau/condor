@@ -11,40 +11,7 @@ cmake --preset mcdc          # Clang, build dir build-mcdc (use mcdc-gcc for GCC
 cmake --build --preset mcdc  # or --preset mcdc-check for the CI gate
 ```
 
-```text
-condor - MC/DC report (Clang 22.1.2)
-
-src/access.c:5:9  partial  1/4 conditions
-      5 |     if (!u->locked && (u->is_admin || (u->is_owner && u->has_share))) {
-        |         x              ^               x              x
-          C1 !u->locked   C2 u->is_admin   C3 u->is_owner   C4 u->has_share
-
-          C1  C2  C3  C4  outcome
-    #1    T   F   F   -   false    test_access
-    #2    T   T   -   -   true     test_access
-    + C1  F   -   -   -   false    pairs with #2
-    + C3  T   F   T   T   true     pairs with #1
-    + C4  T   F   T   F   false    pairs with + C3
-    2 tested, MC/DC needs at least 5
-
-src/access.c:13:12  partial  1/4 conditions
-     13 |     return length >= 12 || (length >= 8 && has_digit && has_symbol);
-        |            ^                x              x            x
-          C1 length >= 12   C2 length >= 8   C3 has_digit   C4 has_symbol
-
-          C1  C2  C3  C4  outcome
-    #1    F   F   -   -   false    test_access
-    #2    T   -   -   -   true     test_access
-    + C2  F   T   T   T   true     pairs with #1
-    + C3  F   T   F   -   false    pairs with + C2
-    + C4  F   T   T   F   false    pairs with + C2
-    2 tested, MC/DC needs at least 5
-
-File          Decisions  Conditions    MC/DC
-src/access.c        0/2         2/8   25.00%
-TOTAL               0/2         2/8   25.00%
-FAIL: 25.00% (threshold 100%)
-```
+--8<-- "snippets/terminal/quickstart-demo.html"
 
 How to read it:
 

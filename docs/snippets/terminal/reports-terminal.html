@@ -1,0 +1,21 @@
+<div class="condor-term" markdown="0">
+<div class="condor-term__bar"><span></span><span></span><span></span><em>terminal</em></div>
+<pre class="condor-term__body"><span class="t-prompt">$</span> <span class="t-cmd">cmake --build build --target condor</span>
+<span class="t-b">condor - MC/DC report (Clang 22.1.2)</span>
+
+<span class="t-b">src/overheat.cpp:7:12</span>  <span class="t-yellow">partial</span>  1/3 conditions
+  <span class="t-d">    7 |</span>     return <span class="t-b"><span class="t-green">temperature_c &gt; 70</span></span> || (<span class="t-b"><span class="t-red">temperature_c &gt; 90</span></span> &amp;&amp; <span class="t-b"><span class="t-red">fan_broken</span></span>);
+          <span class="t-green">C1 temperature_c &gt; 70</span>   <span class="t-red">C2 temperature_c &gt; 90</span>   <span class="t-red">C3 fan_broken</span>
+
+<span class="t-d">          C1  C2  C3  outcome</span>
+    <span class="t-d">#1  </span>  <span class="t-magenta">F</span>   <span class="t-magenta">F</span>   <span class="t-d">-</span>   false    <span class="t-d">test_overheat</span>
+    <span class="t-d">#2  </span>  <span class="t-cyan">T</span>   <span class="t-d">-</span>   <span class="t-d">-</span>   true     <span class="t-d">test_overheat</span>
+    <span class="t-red">+ C2</span>  <span class="t-magenta">F</span>   <span class="t-b"><span class="t-red">T</span></span>   <span class="t-cyan">T</span>   true     <span class="t-d">pairs with #1</span>
+    <span class="t-red">+ C3</span>  <span class="t-magenta">F</span>   <span class="t-cyan">T</span>   <span class="t-b"><span class="t-red">F</span></span>   false    <span class="t-d">pairs with + C2</span>
+<span class="t-d">    2 tested, MC/DC needs at least 4</span>
+
+<span class="t-b">File              Decisions  Conditions    MC/DC</span>
+src/overheat.cpp        0/1         1/3   33.33%
+<span class="t-b">TOTAL                   0/1         1/3   33.33%</span>
+<span class="t-red">FAIL: 33.33% (threshold 100%)</span></pre>
+</div>

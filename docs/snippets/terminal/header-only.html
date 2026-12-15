@@ -1,0 +1,20 @@
+<div class="condor-term" markdown="0">
+<div class="condor-term__bar"><span></span><span></span><span></span><em>terminal</em></div>
+<pre class="condor-term__body"><span class="t-prompt">$</span> <span class="t-cmd">cmake --build build --target condor</span>
+<span class="t-b">condor - MC/DC report (Clang 22.1.2)</span>
+
+<span class="t-b">include/ringbuf.hpp:16:13</span>  <span class="t-yellow">partial</span>  0/2 conditions
+  <span class="t-d">   16 |</span>         if (<span class="t-b"><span class="t-red">full()</span></span> &amp;&amp; <span class="t-b"><span class="t-red">!overwrite_</span></span>) {
+          <span class="t-red">C1 full()</span>   <span class="t-red">C2 !overwrite_</span>
+
+<span class="t-d">          C1  C2  outcome</span>
+    <span class="t-d">#1  </span>  <span class="t-magenta">F</span>   <span class="t-d">-</span>   false    <span class="t-d">test_ringbuf</span>
+    <span class="t-red">+ C1</span>  <span class="t-b"><span class="t-red">T</span></span>   <span class="t-cyan">T</span>   true     <span class="t-d">pairs with #1</span>
+    <span class="t-red">+ C2</span>  <span class="t-cyan">T</span>   <span class="t-b"><span class="t-red">F</span></span>   false    <span class="t-d">pairs with + C1</span>
+<span class="t-d">    1 tested, MC/DC needs at least 3</span>
+
+<span class="t-b">File                 Decisions  Conditions    MC/DC</span>
+include/ringbuf.hpp        0/1         0/2    0.00%
+<span class="t-b">TOTAL                      0/1         0/2    0.00%</span>
+<span class="t-red">FAIL: 0.00% (threshold 100%)</span></pre>
+</div>

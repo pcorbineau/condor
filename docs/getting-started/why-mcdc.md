@@ -58,24 +58,7 @@ The bug ships: at 80 °C with a working fan, the alarm fires. Worse, the "fan br
 
 Condor's output:
 
-```text
-src/overheat.cpp:7:12  partial  1/3 conditions
-      7 |     return temperature_c > 70 || (temperature_c > 90 && fan_broken);
-        |            ^                      x                     x
-          C1 temperature_c > 70   C2 temperature_c > 90   C3 fan_broken
-
-          C1  C2  C3  outcome
-    #1    F   F   -   false    test_overheat
-    #2    T   -   -   true     test_overheat
-    + C2  F   T   T   true     pairs with #1
-    + C3  F   T   F   false    pairs with + C2
-    2 tested, MC/DC needs at least 4
-
-File              Decisions  Conditions    MC/DC
-src/overheat.cpp        0/1         1/3   33.33%
-TOTAL                   0/1         1/3   33.33%
-FAIL: 33.33% (threshold 100%)
-```
+--8<-- "snippets/terminal/overheat-before.html"
 
 In the HTML report, the dashed red arcs from C2 and C3 are branches that no test ever took:
 
@@ -114,15 +97,7 @@ Write the tests that REQ-42 actually needs for the "fan broken" clause: 80 °C w
 
 Run against the buggy code, the new test fails:
 
-```text
-no alarm when warm and the fan works
-tests/test_overheat.cpp:25: FAILED:
-  CHECK_FALSE( overheat_alarm(80, false) )
-with expansion:
-  !true
-
-test cases: 4 | 3 passed | 1 failed
-```
+--8<-- "snippets/terminal/catch2-failure.html"
 
 ## Step 3: Fix the code
 
@@ -131,24 +106,7 @@ test cases: 4 | 3 passed | 1 failed
 +    return temperature_c > 90 || (temperature_c > 70 && fan_broken);
 ```
 
-```text
-src/overheat.cpp:7:12  covered  3/3 conditions
-      7 |     return temperature_c > 90 || (temperature_c > 70 && fan_broken);
-        |            ^                      ^                     ^
-          C1 temperature_c > 90   C2 temperature_c > 70   C3 fan_broken
-
-         C1  C2  C3  outcome
-    #1   F   F   -   false    test_overheat
-    #2   F   T   F   false    test_overheat
-    #3   F   T   T   true     test_overheat
-    #4   T   -   -   true     test_overheat
-    4 tested, MC/DC needs at least 4
-
-File              Decisions  Conditions    MC/DC
-src/overheat.cpp        1/1         3/3  100.00%
-TOTAL                   1/1         3/3  100.00%
-PASS: 100.00% >= 100%
-```
+--8<-- "snippets/terminal/overheat-after.html"
 
 Each condition now has an independence pair. Four tests is the minimum for three conditions (N+1).
 

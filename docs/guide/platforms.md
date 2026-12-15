@@ -51,11 +51,7 @@ The LLVM tools are found next to the compiler, through `xcrun`, or on `PATH`.
 
 By default (`ON_UNSUPPORTED FATAL`), configuration stops with an error that explains how to fix it:
 
-```text
-[condor] [CXX] Compiler "MSVC 19.40 (cl.exe)" does not support MC/DC coverage. Supported: Clang/clang-cl >= 18, GCC >= 14.
-  Fix: Use clang-cl: cmake -T ClangCL ...   or   cmake -G Ninja -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl ...
-  Or configure with -DCONDOR_ENABLE=OFF to build without MC/DC.
-```
+--8<-- "snippets/terminal/cmake-unsupported.html"
 
 With `ON_UNSUPPORTED WARN`, the build continues without instrumentation and the Condor targets exit with code `3`
 (`CONDOR_UNSUPPORTED_COMPILER`).

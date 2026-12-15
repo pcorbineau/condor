@@ -35,12 +35,7 @@ Call it **after `project()`**. When you configure, Condor runs these checks in o
 
 If a check fails and `ON_UNSUPPORTED` is `FATAL`, CMake stops with an error that explains how to fix it:
 
-```text
-CMake Error at cmake/Condor.cmake (message):
-  [condor] [CXX] Compiler "MSVC 19.40 (cl.exe)" does not support MC/DC coverage. Supported: Clang/clang-cl >= 18, GCC >= 14.
-  Fix: Use clang-cl: cmake -T ClangCL ...   or   cmake -G Ninja -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl ...
-  Or configure with -DCONDOR_ENABLE=OFF to build without MC/DC.
-```
+--8<-- "snippets/terminal/cmake-unsupported.html"
 
 With `WARN`, CMake prints a warning and registers the tests without instrumentation. The Condor
 targets then exit with code `3` and print the reason.
@@ -70,18 +65,7 @@ target_link_libraries(test_ringbuf PRIVATE ringbuf)
 condor_add_test(test_ringbuf)
 ```
 
-```text
-include/ringbuf.hpp:16:13  partial  0/2 conditions
-     16 |         if (full() && !overwrite_) {
-        |             x         x
-          C1 full()   C2 !overwrite_
-
-          C1  C2  outcome
-    #1    F   -   false    test_ringbuf
-    + C1  T   T   true     pairs with #1
-    + C2  T   F   false    pairs with + C1
-    1 tested, MC/DC needs at least 3
-```
+--8<-- "snippets/terminal/header-only.html"
 
 The full example is in `examples/header-only`.
 

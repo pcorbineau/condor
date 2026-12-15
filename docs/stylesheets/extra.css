@@ -77,27 +77,64 @@ body[data-md-color-scheme="slate"][data-md-color-scheme="slate"] {
   margin: 0.3rem;
 }
 
-/* Screenshots sit on a gradient "stage" so they stand out from a page
-   using the same light/dark theme. */
-.md-typeset img.condor-shot {
-  display: block;
-  box-sizing: border-box;
-  margin: 1.5rem auto;
-  max-width: min(100%, 1100px);
-  padding: clamp(12px, 3vw, 36px);
-  border-radius: 18px;
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
-  box-shadow: 0 24px 60px -18px rgba(79, 70, 229, 0.55);
+/* Screenshots and terminal previews: thin border, faint accent halo and a
+   soft shadow, so they stand out from a page using the same theme. */
+.md-typeset img.condor-shot,
+.md-typeset .condor-term {
+  border: 1px solid var(--condor-border);
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--condor-accent) 10%, transparent),
+    0 22px 44px -18px rgba(15, 17, 21, 0.35);
 }
 
-[data-md-color-scheme="slate"] .md-typeset img.condor-shot {
-  background: linear-gradient(135deg, #312e81 0%, #5b21b6 50%, #9d174d 100%);
-  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.8);
+[data-md-color-scheme="slate"] .md-typeset img.condor-shot,
+[data-md-color-scheme="slate"] .md-typeset .condor-term {
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--condor-accent) 14%, transparent),
+    0 22px 44px -18px rgba(0, 0, 0, 0.8);
+}
+
+.md-typeset img.condor-shot {
+  display: block;
+  margin: 2rem auto;
+  max-width: min(100%, 1100px);
 }
 
 .md-typeset img.condor-shot--terminal {
-  max-width: min(100%, 860px);
+  max-width: min(100%, 820px);
 }
+
+/* Terminal previews (docs/snippets/terminal, made by tools/docs/terminals.py) */
+.md-typeset .condor-term {
+  margin: 1.5rem 0;
+  overflow: hidden;
+  background: var(--condor-surface);
+}
+.condor-term__bar {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 12px;
+  background: var(--condor-bg);
+  border-bottom: 1px solid var(--condor-border);
+}
+.condor-term__bar span { width: 10px; height: 10px; border-radius: 50%; background: #ff5f56; }
+.condor-term__bar span:nth-child(2) { background: #ffbd2e; }
+.condor-term__bar span:nth-child(3) { background: #27c93f; }
+.condor-term__bar em { margin-left: 8px; font-style: normal; font-size: .7rem; color: var(--condor-muted); }
+.md-typeset pre.condor-term__body {
+  margin: 0; padding: 14px 18px; overflow-x: auto;
+  font: .72rem/1.55 var(--md-code-font-family, monospace);
+  color: var(--condor-text); background: transparent;
+}
+.condor-term .t-b { font-weight: 700; }
+.condor-term .t-d { color: var(--condor-muted); }
+.condor-term .t-red { color: var(--condor-bad); }
+.condor-term .t-green { color: var(--condor-ok); }
+.condor-term .t-yellow { color: var(--condor-warn); }
+.condor-term .t-cyan { color: var(--condor-true); }
+.condor-term .t-magenta { color: #a21caf; }
+[data-md-color-scheme="slate"] .condor-term .t-magenta { color: #f0abfc; }
+.condor-term .t-prompt { color: var(--condor-accent); }
 
 .condor-center {
   text-align: center;

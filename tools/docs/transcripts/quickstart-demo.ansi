@@ -1,0 +1,31 @@
+$ cmake --build --preset mcdc
+[1mcondor - MC/DC report (Clang 22.1.2)[0m
+
+[1msrc/access.c:5:9[0m  [33mpartial[0m  1/4 conditions
+  [2m    5 |[0m     if ([1m[31m!u->locked[0m[0m && ([1m[32mu->is_admin[0m[0m || ([1m[31mu->is_owner[0m[0m && [1m[31mu->has_share[0m[0m))) {
+          [31mC1 !u->locked[0m   [32mC2 u->is_admin[0m   [31mC3 u->is_owner[0m   [31mC4 u->has_share[0m
+
+[2m          C1  C2  C3  C4  outcome[0m
+    [2m#1  [0m  [36mT[0m   [35mF[0m   [35mF[0m   [2m-[0m   false    [2mtest_access[0m
+    [2m#2  [0m  [36mT[0m   [36mT[0m   [2m-[0m   [2m-[0m   true     [2mtest_access[0m
+    [31m+ C1[0m  [1m[31mF[0m[0m   [2m-[0m   [2m-[0m   [2m-[0m   false    [2mpairs with #2[0m
+    [31m+ C3[0m  [36mT[0m   [35mF[0m   [1m[31mT[0m[0m   [36mT[0m   true     [2mpairs with #1[0m
+    [31m+ C4[0m  [36mT[0m   [35mF[0m   [36mT[0m   [1m[31mF[0m[0m   false    [2mpairs with + C3[0m
+[2m    2 tested, MC/DC needs at least 5[0m
+
+[1msrc/access.c:13:12[0m  [33mpartial[0m  1/4 conditions
+  [2m   13 |[0m     return [1m[32mlength >= 12[0m[0m || ([1m[31mlength >= 8[0m[0m && [1m[31mhas_digit[0m[0m && [1m[31mhas_symbol[0m[0m);
+          [32mC1 length >= 12[0m   [31mC2 length >= 8[0m   [31mC3 has_digit[0m   [31mC4 has_symbol[0m
+
+[2m          C1  C2  C3  C4  outcome[0m
+    [2m#1  [0m  [35mF[0m   [35mF[0m   [2m-[0m   [2m-[0m   false    [2mtest_access[0m
+    [2m#2  [0m  [36mT[0m   [2m-[0m   [2m-[0m   [2m-[0m   true     [2mtest_access[0m
+    [31m+ C2[0m  [35mF[0m   [1m[31mT[0m[0m   [36mT[0m   [36mT[0m   true     [2mpairs with #1[0m
+    [31m+ C3[0m  [35mF[0m   [36mT[0m   [1m[31mF[0m[0m   [2m-[0m   false    [2mpairs with + C2[0m
+    [31m+ C4[0m  [35mF[0m   [36mT[0m   [36mT[0m   [1m[31mF[0m[0m   false    [2mpairs with + C2[0m
+[2m    2 tested, MC/DC needs at least 5[0m
+
+[1mFile          Decisions  Conditions    MC/DC[0m
+src/access.c        0/2         2/8   25.00%
+[1mTOTAL               0/2         2/8   25.00%[0m
+[31mFAIL: 25.00% (threshold 100%)[0m
