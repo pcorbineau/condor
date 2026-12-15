@@ -77,3 +77,18 @@
 .condor-home .grid.cards {
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 }
+
+/* Catchy link under the "Read it in your browser" title */
+.md-typeset .condor-kicker {
+  text-align: center;
+  margin: -0.6rem 0 1.2rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.md-typeset .condor-kicker a {
+  color: var(--md-accent-fg-color);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  transition: border-color .15s;
+}
+.md-typeset .condor-kicker a:hover { border-bottom-color: currentColor; }
