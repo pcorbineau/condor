@@ -58,8 +58,9 @@ def collect(m, diags, attribution: bool = True):
     if not all_raw:
         diags.error(dg.NO_DATA, "No coverage profiles found; every decision is reported as not reached.",
                     hint="Run the tests through condor (cmake --build . --target condor).")
-    if not attribution or not groups:
-        groups = [(None, all_raw)]
+    # The merged export gives coverage (pairs may span tests); per-test exports
+    # only attribute decisions to tests.
+    groups = [(None, all_raw)] + (groups if attribution else [])
 
     table = DecisionTable(m)
     stats = {"files": 0, "files_with_mcdc": 0, "records": 0}
@@ -83,7 +84,7 @@ def collect(m, diags, attribution: bool = True):
             diags.error(dg.TOOL_FAILED, f"llvm-cov export failed: {p.stderr.strip()}",
                         hint="Make sure llvm-cov matches the compiler version.")
             continue
-        _parse_export(json.loads(p.stdout), table, test, stats)
+        _parse_export(json.loads(p.stdout), table, test, stats if test is None else None)
 
     decisions = table.decisions()
     if objects and not decisions and not diags.has_errors:
@@ -99,13 +100,14 @@ def collect(m, diags, attribution: bool = True):
 
 
 def _parse_export(data, table: DecisionTable, test, stats):
+    """stats is given for the merged export only (test is None)."""
     for unit in data.get("data", []):
         for f in unit.get("files", []):
-            stats["files"] += 1
             records = f.get("mcdc_records")
-            if records:
-                stats["files_with_mcdc"] += 1
-                stats["records"] += len(records)
+            if stats is not None:
+                stats["files"] += 1
+                stats["files_with_mcdc"] += bool(records)
+                stats["records"] += len(records or [])
             filename = f.get("filename", "")
             rel = table.rel(filename)
             if rel is None or records is None:
@@ -117,9 +119,13 @@ def _parse_export(data, table: DecisionTable, test, stats):
 
 def _add_record(table, filename, rel, rec, branches, test):
     span = tuple(rec[0:4])
-    covered = rec[-2]
-    vectors = rec[-1]
-    if not isinstance(covered, list) or not isinstance(vectors, list):
+    # LLVM >= 22: [..., covered flags, test vectors]; LLVM 18-21: [..., covered flags].
+    if isinstance(rec[-1], list) and rec[-1] and isinstance(rec[-1][0], dict) or (
+            isinstance(rec[-1], list) and not rec[-1] and isinstance(rec[-2], list)):
+        covered, vectors = rec[-2], rec[-1]
+    else:
+        covered, vectors = rec[-1], None
+    if not isinstance(covered, list):
         return
     n = len(covered)
     (l0, c0, l1, c1) = span
@@ -132,6 +138,16 @@ def _add_record(table, filename, rel, rec, branches, test):
         cands = [b for b in branches if inside(b)]
     spans = sorted({tuple(b[0:4]) for b in cands})
     d = table.get(filename, rel, span, spans if len(spans) == n else None, n)
+
+    if vectors is None:
+        d.has_vectors = False
+        if test is None:
+            d.backend_covered = [bool(x) for x in covered]
+        if any(b[4] or b[5] for b in cands):
+            d.executed = True
+            if test:
+                d.reached_tests.add(test)
+        return
     for tv in vectors:
         if not tv.get("executed", True):
             continue

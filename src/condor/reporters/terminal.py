@@ -154,7 +154,8 @@ def render_decision(r, st, arrow) -> list[str]:
             pairs = ", ".join(f"{c} {arrow} {ref}" for c, ref in row["pairs"])
         lines.append(f"    {label}  {cells(row['need'], target)}  {outcome_str(row['expect']):<7}  "
                      f"{st.dim(pairs)}".rstrip())
-    tested = f"{len(executed)} tested" if d.has_vectors else "tested inputs unknown (GCC)"
+    tested = (f"{len(executed)} tested" if d.has_vectors
+              else "tested inputs not recorded by this compiler (needs Clang >= 22)")
     lines.append(st.dim(f"    {tested}, MC/DC needs at least {r.min_tests}"))
     for i, why in sorted(r.infeasible.items()):
         lines.append(st.dim(f"    {d.conditions[i].id} infeasible: {why}"))

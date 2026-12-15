@@ -41,7 +41,7 @@ jobs:
         run: |
           cmake -S examples/demo -B build -G Ninja -DCMAKE_C_COMPILER="${{ matrix.cc }}" -DCONDOR_ENABLE=ON
           if cmake --build build --target condor-check; then exit 1; fi
-          test -f build/condor/report/condor-report.json
+          python tools/ci/check_demo_report.py build/condor/report/condor-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -39,7 +39,7 @@ Try it on the included demo: `cd examples/demo && cmake --preset mcdc && cmake -
 
 ## Documentation
 
-Full user guide in [`docs/`](docs/), built with [Zensical](https://zensical.org): `zensical serve`.
+**Documentation: https://pcorbineau.github.io/condor/** (sources in [`docs/`](docs/), built with [Zensical](https://zensical.org)).
 
 ## License
 

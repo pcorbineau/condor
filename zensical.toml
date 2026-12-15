@@ -1,5 +1,6 @@
 [project]
 site_name = "Condor"
+site_url = "https://pcorbineau.github.io/condor/"
 repo_url = "https://github.com/pcorbineau/condor"
 site_description = "MC/DC-driven development for C/C++"
 docs_dir = "docs"
