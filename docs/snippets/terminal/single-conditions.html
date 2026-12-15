@@ -1,0 +1,19 @@
+<div class="condor-term" markdown="0">
+<div class="condor-term__bar"><span></span><span></span><span></span><em>terminal</em></div>
+<pre class="condor-term__body"><span class="t-prompt">$</span> <span class="t-cmd">cmake --build build --target condor</span>
+<span class="t-b">condor - MC/DC report (Clang 22.1.2)</span>
+
+<span class="t-b">src/fizzbuzz.cpp:10:9</span>  <span class="t-yellow">partial</span>  0/1 conditions
+  <span class="t-d">   10 |</span>     if (<span class="t-b"><span class="t-red">n % 5 == 0</span></span>) {
+          <span class="t-red">C1 n % 5 == 0</span>
+
+<span class="t-d">          C1  outcome</span>
+    <span class="t-d">#1  </span>  <span class="t-cyan">T</span>   true     <span class="t-d">test_fizzbuzz</span>
+    <span class="t-red">+ C1</span>  <span class="t-b"><span class="t-red">F</span></span>   false    <span class="t-d">pairs with #1</span>
+<span class="t-d">    1 tested, MC/DC needs at least 2</span>
+
+<span class="t-b">File              Decisions  Conditions    MC/DC</span>
+src/fizzbuzz.cpp        2/3         3/4   75.00%
+<span class="t-b">TOTAL                   2/3         3/4   75.00%</span>
+<span class="t-red">FAIL: 75.00% (threshold 100%)</span></pre>
+</div>

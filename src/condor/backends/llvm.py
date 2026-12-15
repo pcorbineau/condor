@@ -11,6 +11,7 @@ from . import DecisionTable, require_tool
 from .. import cases as cases_mod, diagnostics as dg
 from ..diagnostics import CondorError, EXIT_UNSUPPORTED
 
+BRANCH_KIND = 4
 MCDC_BRANCH_KIND = 6
 
 
@@ -95,7 +96,8 @@ def collect(m, diags, attribution: bool = True):
             diags.error(dg.TOOL_FAILED, f"llvm-cov export failed: {p.stderr.strip()}",
                         hint="Make sure llvm-cov matches the compiler version.")
             continue
-        _parse_export(json.loads(p.stdout), table, test, stats if test is None else None)
+        _parse_export(json.loads(p.stdout), table, test, stats if test is None else None,
+                      single=m.decisions == "all")
 
     decisions = table.decisions()
     if objects and not decisions and not diags.has_errors:
@@ -106,11 +108,11 @@ def collect(m, diags, attribution: bool = True):
                     f"No MC/DC decision found: {seen}"
                     + (f"; skipped: {skipped}." if skipped else "."),
                     hint="Check that condor_instrument() is applied to the library under test "
-                         "and that it has decisions with 2+ conditions.")
+                         "and that it has decisions with 2+ conditions (or use DECISIONS all).")
     return decisions
 
 
-def _parse_export(data, table: DecisionTable, test, stats):
+def _parse_export(data, table: DecisionTable, test, stats, single=False):
     """stats is given for the merged export only (test is None)."""
     for unit in data.get("data", []):
         for f in unit.get("files", []):
@@ -121,11 +123,35 @@ def _parse_export(data, table: DecisionTable, test, stats):
                 stats["records"] += len(records or [])
             filename = f.get("filename", "")
             rel = table.rel(filename)
-            if rel is None or records is None:
+            if rel is None:
                 continue
+            records = records or []
             branches = [b for b in f.get("branches", []) if len(b) >= 9]
             for rec in records:
                 _add_record(table, filename, rel, rec, branches, test)
+            if single:
+                _add_single_conditions(table, filename, rel, records, branches, test)
+
+
+def _add_single_conditions(table, filename, rel, records, branches, test):
+    """Plain branches outside every MC/DC record are 1-condition decisions:
+    MC/DC then only needs both outcomes, which the branch counts give."""
+    spans = [tuple(r[0:4]) for r in records]
+
+    def in_record(b):
+        return any((b[0], b[1]) >= (l0, c0) and (b[2], b[3]) <= (l1, c1)
+                   for l0, c0, l1, c1 in spans)
+
+    for b in branches:
+        # Branches expanded from macros point into the macro, not the source.
+        if b[8] != BRANCH_KIND or b[6] != b[7] or in_record(b):
+            continue
+        span = tuple(b[0:4])
+        d = table.get(filename, rel, span, [span], 1)
+        if b[4]:
+            d.add_vector((True,), True, test)
+        if b[5]:
+            d.add_vector((False,), False, test)
 
 
 def _add_record(table, filename, rel, rec, branches, test):

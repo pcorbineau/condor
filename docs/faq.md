@@ -4,7 +4,8 @@
     No. Unless you configure with `-DCONDOR_ENABLE=ON`, the Condor functions do nothing (or act like a plain `add_test`).
 
 ??? question "Why are decisions with a single condition not listed?"
-    For a single condition, MC/DC is the same as branch coverage. Condor reports decisions with two or more conditions.
+    For a single condition, MC/DC is the same as branch coverage. By default Condor reports decisions with two or more
+    conditions; use `condor_setup(DECISIONS all)` to measure single conditions too.
 
 ??? question "`no manifest` / exit code 2"
     Run the CLI from the MC/DC build directory, or pass `--manifest <build>/condor/manifest.json`. With
