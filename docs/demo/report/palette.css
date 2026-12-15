@@ -1,7 +1,8 @@
 /* condor palette, shared by the HTML report and the documentation.
-   Standalone reports follow the OS theme; inside the docs, the theme
-   toggle (data-md-color-scheme) wins. */
+   Default: follow the OS theme. The report toggle (data-theme on <html>)
+   and the docs toggle (data-md-color-scheme) override it. */
 :root,
+[data-theme="light"],
 [data-md-color-scheme="default"] {
   --condor-bg: #f6f7f9;
   --condor-surface: #ffffff;
@@ -23,7 +24,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --condor-bg: #0f1115;
     --condor-surface: #171a21;
     --condor-border: #2a2f3a;
@@ -44,6 +45,7 @@
   }
 }
 
+[data-theme="dark"],
 [data-md-color-scheme="slate"] {
   --condor-bg: #0f1115;
   --condor-surface: #171a21;

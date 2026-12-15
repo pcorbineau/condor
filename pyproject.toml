@@ -25,4 +25,4 @@ condor = "condor.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-condor = ["reporters/assets/*.css", "reporters/assets/templates/*.html", "schema/*.json"]
+condor = ["reporters/assets/*.css", "reporters/assets/*.js", "reporters/assets/templates/*.html", "schema/*.json"]

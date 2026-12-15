@@ -203,3 +203,15 @@ svg.bdd .edge-label.unknown { fill: var(--muted); }
   background: var(--bg);
 }
 .back:hover { text-decoration: none; border-color: var(--accent); }
+
+/* Theme toggle (theme.js); shows the icon of the current mode */
+.theme-toggle {
+  font-size: 15px; line-height: 1; width: 30px; height: 30px; cursor: pointer;
+  color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 999px;
+}
+.theme-toggle:hover { border-color: var(--accent); }
+.theme-toggle span { display: none; }
+.theme-toggle[data-mode="auto"] .i-auto,
+.theme-toggle[data-mode="light"] .i-light,
+.theme-toggle[data-mode="dark"] .i-dark { display: inline; }
