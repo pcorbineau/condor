@@ -1,1 +1,1 @@
-{"name": "@J_NAME@", "target": "@J_TARGET@", "binary": "$<TARGET_FILE:@J_TARGET@>", "profile_dir": "@J_PDIR@"}
+{"name": "@J_NAME@", "target": "@J_TARGET@", "binary": "$<TARGET_FILE:@J_TARGET@>", "profile_dir": "@J_PDIR@", "framework": "@J_FRAMEWORK@", "working_dir": "@J_WD@", "args": @J_ARGS@}

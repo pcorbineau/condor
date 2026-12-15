@@ -215,3 +215,17 @@ svg.bdd .edge-label.unknown { fill: var(--muted); }
 .theme-toggle[data-mode="auto"] .i-auto,
 .theme-toggle[data-mode="light"] .i-light,
 .theme-toggle[data-mode="dark"] .i-dark { display: inline; }
+
+/* Test case names: hover or focus shows file:line and the test code */
+.tc { position: relative; border-bottom: 1px dotted var(--accent); color: var(--accent); cursor: help; outline: none; }
+.tc-pop {
+  display: none; position: absolute; z-index: 10; left: 0; top: calc(100% + 6px);
+  min-width: 320px; max-width: 560px; padding: 0;
+  text-align: left; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent), 0 16px 32px -12px rgba(0, 0, 0, .35);
+}
+.tc:hover .tc-pop, .tc:focus .tc-pop, .tc:focus-within .tc-pop { display: block; }
+.tc-where { display: block; padding: 6px 10px; font: 600 11px var(--mono); color: var(--muted);
+  background: var(--bg); border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; }
+.tc-pop pre { margin: 0; padding: 8px 10px; font: 12px/1.5 var(--mono); white-space: pre; overflow-x: auto; }

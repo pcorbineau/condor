@@ -14,7 +14,7 @@ from pathlib import Path
 from string import Template
 
 from .. import sources
-from . import executed_index, missing_rows, outcome_str, val
+from . import executed_index, missing_rows, outcome_str, test_ref, val
 
 CSS_NAME = "report.css"
 PALETTE_NAME = "palette.css"
@@ -97,12 +97,37 @@ def _header(r):
                    for c in r.decision.conditions)
 
 
-def _vectors(r, executed):
+def _case_code(case, max_lines: int = 20) -> str:
+    """The test case source: from its first line to the matching closing brace."""
+    out, depth, opened = [], 0, False
+    for ln in range(case.line, case.line + max_lines):
+        text = sources.get_line(case.file, ln)
+        out.append(text)
+        depth += text.count("{") - text.count("}")
+        opened = opened or "{" in text
+        if opened and depth <= 0:
+            break
+    return "\n".join(out)
+
+
+def _test_links(report, tests) -> str:
+    """Test names; discovered test cases show their code in a hover popup."""
+    out = []
+    for tid in sorted(tests):
+        name, where, case = test_ref(report, tid)
+        if where:
+            out.append(_t("test_link", label=e(name), where=e(where), code=e(_case_code(case))))
+        else:
+            out.append(e(name))
+    return ", ".join(out)
+
+
+def _vectors(r, executed, report=None):
     d = r.decision
     if not d.has_vectors:
         return ""
     rows = [_t("vector_row", index=f"#{k}", cells=_cells(vec), result=_outcome(res),
-               tests=e(", ".join(sorted(tests))))
+               tests=_test_links(report, tests))
             for vec, (k, res, tests) in executed.items()]
     return _t("vectors", count=len(executed), min_tests=r.min_tests, header=_header(r),
               rows="".join(rows) or _t("vectors_empty"))
@@ -207,7 +232,7 @@ def _graph(r):
 # ---------------------------------------------------------------- pages
 
 
-def _decision_block(r):
+def _decision_block(r, report=None):
     d = r.decision
     executed = executed_index(d)
     return _t(
@@ -220,12 +245,12 @@ def _decision_block(r):
         measurable=r.measurable,
         suppressed=(_t("suppressed", reason=e(d.suppressed or "no reason given"))
                     if d.suppressed is not None else ""),
-        vectors=_graph(r) + _vectors(r, executed),
+        vectors=_graph(r) + _vectors(r, executed, report),
         gaps=_missing(r, executed),
         infeasible=(_t("infeasible", items="".join(
             _t("list_item", text=e(f"{d.conditions[i].id} is infeasible: {w}"))
             for i, w in sorted(r.infeasible.items()))) if r.infeasible else ""),
-        reached=(_t("reached", tests=e(", ".join(sorted(d.reached_tests))))
+        reached=(_t("reached", tests=_test_links(report, d.reached_tests))
                  if d.reached_tests else ""),
     )
 
@@ -269,7 +294,7 @@ def _file_page(report, f, back=None):
         else:
             code = e(text)
         lines.append(_t("source_line", cls=status_by_line.get(ln, ""), ln=ln, code=code))
-        lines += [_decision_block(r) for r in by_end.get(ln, [])]
+        lines += [_decision_block(r, report) for r in by_end.get(ln, [])]
     body = _t("file", path=e(f.path), stats=_stats(f.totals, report.threshold,
                                                  f.totals.percent + 1e-9 >= report.threshold),
               lines="\n".join(lines))

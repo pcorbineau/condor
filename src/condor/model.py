@@ -176,6 +176,8 @@ class Report:
     compiler: dict
     backend: str
     source_dir: str
+    # Discovered test cases: {test id: Case} (see condor.cases)
+    test_cases: dict = field(default_factory=dict)
 
     @property
     def passed(self) -> bool:

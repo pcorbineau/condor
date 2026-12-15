@@ -228,7 +228,7 @@ def filter_since(decisions, changes):
     return out
 
 
-def build_report(m, decisions, diags, threshold) -> Report:
+def build_report(m, decisions, diags, threshold, test_cases=None) -> Report:
     by_file = defaultdict(list)
     for d in decisions:
         by_file[(d.file, d.abs_path)].append(analyze(d))
@@ -241,4 +241,4 @@ def build_report(m, decisions, diags, threshold) -> Report:
             totals.add(r)
         files.append(FileResult(rel, abs_path, results, t))
     return Report(files, totals, threshold, list(diags), m.compiler, m.backend,
-                  str(m.source_dir))
+                  str(m.source_dir), test_cases or {})

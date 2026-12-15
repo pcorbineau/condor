@@ -19,6 +19,20 @@
     "passed": {"type": "boolean"},
     "totals": {"$ref": "#/$defs/totals"},
     "diagnostics": {"type": "array", "items": {"$ref": "#/$defs/diagnostic"}},
+    "test_cases": {
+      "description": "Test cases discovered in Catch2/GoogleTest executables, keyed by the ids used in tests/reached_by ('<ctest test> › <case>').",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["test", "case", "file", "line"],
+        "properties": {
+          "test": {"type": "string"},
+          "case": {"type": "string"},
+          "file": {"type": ["string", "null"]},
+          "line": {"type": ["integer", "null"]}
+        }
+      }
+    },
     "files": {
       "type": "array",
       "items": {

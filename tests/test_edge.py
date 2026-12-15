@@ -13,7 +13,7 @@ EDGE = Path(__file__).resolve().parent / "edge"
 COMPILERS = ["clang++", "g++"]
 
 
-def run_project(name, compiler):
+def run_project(name, compiler, source=None):
     """Configure, build and run condor-check; return the JSON report or None
     when the compiler is missing or has no MC/DC support."""
     if not shutil.which("cmake") or not shutil.which(compiler):
@@ -21,7 +21,7 @@ def run_project(name, compiler):
     tmp = tempfile.mkdtemp()
     build = Path(tmp) / "build"
     gen = ["-G", "Ninja"] if shutil.which("ninja") else []
-    c = subprocess.run(["cmake", "-S", str(EDGE / name), "-B", str(build), *gen,
+    c = subprocess.run(["cmake", "-S", str(source or EDGE / name), "-B", str(build), *gen,
                         f"-DCMAKE_CXX_COMPILER={compiler}", "-DCONDOR_ENABLE=ON"],
                        capture_output=True, text=True)
     if c.returncode != 0:
@@ -81,6 +81,29 @@ class EdgeCases(unittest.TestCase):
             self.assertFalse(any("a > 0 || b > 0" in d for d in decisions))
             # Test code is not reported, even though it is instrumented.
             self.assertNotIn("tests/test_mix.cpp", files(report))
+
+
+    def test_catch2_cases_are_named(self):
+        """Catch2 executables run case by case (Clang): every tested input
+        names its test case, with file and line. Needs Catch2 (FetchContent)."""
+        example = EDGE.parents[1] / "examples" / "catch2-overheat"
+        report = run_project("catch2", "clang++", example)
+        if report is None:
+            self.skipTest("clang++ with MC/DC or Catch2 not available")
+        cases = report["test_cases"]
+        self.assertEqual({c["case"]: c["line"] for c in cases.values()},
+                         {"alarm when the motor is very hot": 7, "no alarm when the motor is cool": 12})
+        self.assertTrue(all(c["file"] == "tests/test_overheat.cpp" for c in cases.values()))
+        reached = report["files"][0]["decisions"][0]["reached_by"]
+        self.assertEqual(sorted(reached), sorted(cases))
+
+    def test_plain_executable_unchanged(self):
+        """Without a test framework, results are per executable, as before."""
+        for report in self.each_compiler("untested-files"):
+            self.assertEqual(report["test_cases"], {})
+            reached = {t for f in report["files"] for d in f["decisions"] for t in d["reached_by"]}
+            # GCC has no per-test attribution at all.
+            self.assertEqual(reached, {"test_big"} if report["backend"] == "clang" else set())
 
 
 if __name__ == "__main__":

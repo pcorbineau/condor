@@ -6,7 +6,7 @@ import datetime as _dt
 import json
 
 from .. import __version__
-from . import gap_sentence
+from . import gap_sentence, test_ref
 
 SCHEMA_VERSION = 1
 
@@ -73,6 +73,10 @@ def to_dict(report, include_all: bool = False) -> dict:
         "passed": report.passed,
         "totals": report.totals.to_json(),
         "diagnostics": [x.to_json() for x in report.diagnostics],
+        "test_cases": {tid: {"test": c.test, "case": c.name,
+                             "file": test_ref(report, tid)[1].rsplit(":", 1)[0] if c.file else None,
+                             "line": c.line or None}
+                       for tid, c in sorted(getattr(report, "test_cases", {}).items())},
         "files": files,
     }
 

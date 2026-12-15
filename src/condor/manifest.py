@@ -15,6 +15,9 @@ class TestEntry:
     target: str
     binary: str
     profile_dir: str
+    framework: str = "none"      # catch2 | gtest | none
+    working_dir: str = ""
+    args: list = field(default_factory=list)
 
 
 @dataclass
