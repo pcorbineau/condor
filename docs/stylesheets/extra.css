@@ -258,3 +258,25 @@ body[data-md-color-scheme="slate"][data-md-color-scheme="slate"] {
 }
 .md-typeset dl dd { margin-left: 0 !important; }
 .md-typeset table:not([class]) td:first-child { white-space: nowrap; }
+
+/* Table colors (accent from the shared palette) */
+.md-typeset table:not([class]) {
+  border-top: 3px solid var(--condor-accent);
+}
+.md-typeset table:not([class]) th {
+  color: var(--condor-accent);
+  background: color-mix(in srgb, var(--condor-accent) 9%, var(--condor-surface));
+  border-bottom-color: color-mix(in srgb, var(--condor-accent) 25%, transparent);
+}
+.md-typeset table:not([class]) tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--condor-accent) 3.5%, transparent);
+}
+.md-typeset table:not([class]) tbody tr:hover {
+  background: color-mix(in srgb, var(--condor-accent) 8%, transparent);
+  box-shadow: inset 3px 0 0 var(--condor-accent);
+}
+.md-typeset table:not([class]) td:first-child code {
+  color: var(--condor-accent);
+  background: color-mix(in srgb, var(--condor-accent) 11%, transparent);
+  font-weight: 600;
+}
