@@ -97,6 +97,10 @@ table.files td a { font-family: var(--mono); }
 .diag.info { border-color: var(--muted); background: var(--neutral-bg); }
 .diag .code { font-family: var(--mono); font-weight: 600; margin-right: 6px; }
 .diag .hint { color: var(--muted); margin-top: 4px; }
+.diag code { font-family: var(--mono); font-size: 0.92em; background: var(--neutral-bg); border-radius: 4px; padding: 1px 5px; }
+.diag .items { margin: 6px 0 2px; padding-left: 20px; }
+.diag .items li { margin: 2px 0; }
+.diag .items .loc { color: var(--muted); font-family: var(--mono); font-size: 0.88em; margin-left: 6px; }
 
 /* Source view */
 .code { padding: 8px 0; }

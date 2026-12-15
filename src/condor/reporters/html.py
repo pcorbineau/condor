@@ -70,10 +70,27 @@ def _stats(totals, threshold, passed):
               decisions=f"{totals.decisions_covered} / {totals.decisions}", missing=missing)
 
 
+def _inline_code(text):
+    """Escaped text with `code spans` as <code>."""
+    parts = text.split("`")
+    if len(parts) % 2 == 0:
+        return e(text)
+    return "".join(_t("diagnostic_code", code=e(p)) if i % 2 else e(p) for i, p in enumerate(parts))
+
+
+def _diag_items(d):
+    if not d.items:
+        return ""
+    return _t("diagnostic_items", items="".join(
+        _t("diagnostic_item", code=e(c), location=_t("diagnostic_location", location=e(loc)) if loc else "")
+        for c, loc in d.items))
+
+
 def _diags(report):
     return "".join(
-        _t("diagnostic", level=d.level, code=e(d.code), message=e(d.message),
-           hint=_t("diagnostic_hint", hint=e(d.hint)) if d.hint else "")
+        _t("diagnostic", level=d.level, code=e(d.code), message=_inline_code(d.message),
+           items=_diag_items(d),
+           hint=_t("diagnostic_hint", hint=_inline_code(d.hint)) if d.hint else "")
         for d in report.diagnostics)
 
 

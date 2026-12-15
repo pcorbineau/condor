@@ -170,6 +170,14 @@ def render_decision(r, st, arrow, report=None) -> list[str]:
     return lines
 
 
+def _inline_code(text, colorf, st):
+    """text in colorf, with `code spans` highlighted (backticks kept without color)."""
+    parts = text.split("`")
+    if len(parts) % 2 == 0 or not st.on:
+        return colorf(text)
+    return "".join(st.cyan(p) if i % 2 else colorf(p) for i, p in enumerate(parts) if p)
+
+
 def render(report, stream=None, color: bool | None = None, include_all: bool = False) -> str:
     stream = stream or sys.stdout
     st = _Style(use_color(stream, color))
@@ -184,9 +192,11 @@ def render(report, stream=None, color: bool | None = None, include_all: bool = F
         out.append("")
         for x in report.diagnostics:
             colorf = st.red if x.level == "error" else (st.yellow if x.level == "warning" else st.dim)
-            out.append(colorf(f"[{x.level}] {x.code}: {x.message}"))
+            out.append(colorf(f"[{x.level}] {x.code}: ") + _inline_code(x.message, colorf, st))
+            for code, loc in x.items or []:
+                out.append(f"    - {st.cyan(code)}" + (f"  {st.dim(loc)}" if loc else ""))
             if x.hint:
-                out.append(st.dim(f"    hint: {x.hint}"))
+                out.append(st.dim("    hint: ") + _inline_code(x.hint, st.dim, st))
 
     for f in report.files:
         for r in f.results:

@@ -311,17 +311,17 @@ def build_report(m, decisions, diags, threshold, test_cases=None, untested=None,
         files.append(f)
     if untested:
         names = sorted(untested)
-        shown = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
         diags.warning(dg.UNTESTED_FILE,
-                      f"{len(names)} file(s) of instrumented targets are not used by any test: {shown}.",
+                      f"{len(names)} file(s) of instrumented targets are not used by any test:",
+                      items=[(n, None) for n in names],
                       hint="Include and call this code from a test, remove it, or list it in "
                            "condor_setup(EXCLUDE ...).")
     if templates:
-        names = [f"{b.name} ({sources.relative_to(b.path, m.source_dir)}:{b.line})" for b in templates]
-        shown = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
         diags.warning(dg.UNINSTANTIATED_TEMPLATE,
-                      f"{len(names)} template function(s) are never instantiated by a test: {shown}.",
-                      hint="Instantiate and call it from a test, remove it, or mark it with "
-                           "`// condor-ignore: <why>` above the template.")
+                      f"{len(templates)} template function(s) are never instantiated by a test:",
+                      items=[(b.name, f"{sources.relative_to(b.path, m.source_dir)}:{b.decl_line or b.line}")
+                             for b in templates],
+                      hint="Instantiate and call them from a test, remove them, or put "
+                           "`// condor-ignore-nextline: <why>` above `template <...>`.")
     return Report(files, totals, threshold, list(diags), m.compiler, m.backend,
                   str(m.source_dir), test_cases or {})

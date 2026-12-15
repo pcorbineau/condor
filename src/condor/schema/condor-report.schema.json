@@ -85,7 +85,16 @@
         "code": {"type": "string", "pattern": "^CONDOR_"},
         "message": {"type": "string"},
         "hint": {"type": "string"},
-        "target": {"type": "string"}
+        "target": {"type": "string"},
+        "items": {
+          "type": "array",
+          "description": "Things the message lists (files, functions), one per line.",
+          "items": {
+            "type": "object",
+            "required": ["code"],
+            "properties": {"code": {"type": "string"}, "location": {"type": "string"}}
+          }
+        }
       }
     },
     "values": {
