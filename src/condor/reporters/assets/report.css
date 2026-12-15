@@ -226,7 +226,7 @@ svg.bdd .edge-label.unknown { fill: var(--muted); }
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent), 0 16px 32px -12px rgba(0, 0, 0, .35);
   /* Hidden, but kept on hover for a moment so the pointer can reach it. */
   visibility: hidden; opacity: 0;
-  transition: opacity .12s ease .25s, visibility 0s linear .37s;
+  transition: opacity .04s ease .06s, visibility 0s linear .1s;
 }
 /* Invisible bridge over the gap between the name and the popup. */
 .tc-pop::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
