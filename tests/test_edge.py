@@ -72,12 +72,21 @@ class EdgeCases(unittest.TestCase):
         for report in self.each_compiler("unused-header"):
             got = {f["path"]: f for f in report["files"]}
             untested = {p for p, f in got.items() if f.get("untested")}
-            self.assertEqual(untested, {"include/hdr/unused.hpp",
-                                        "include/hdr/included_not_called.hpp"})
+            expected = {"include/hdr/unused.hpp"}
+            if report["backend"] == "gcc":
+                # GCC emits nothing for uncalled inline functions.
+                expected.add("include/hdr/included_not_called.hpp")
+            self.assertEqual(untested, expected)
             self.assertNotIn("include/hdr/types.hpp", got)
-            self.assertEqual(report["totals"]["files_untested"], 2)
+            self.assertEqual(report["totals"]["files_untested"], len(expected))
             self.assertIn("CONDOR_UNTESTED_FILE", {d["code"] for d in report["diagnostics"]})
             self.assertFalse(report["passed"])
+            if report["backend"] == "clang":
+                # Included but never called: decisions found in the source, 0%.
+                t = got["include/hdr/included_not_called.hpp"]["totals"]
+                self.assertEqual((t["decisions"], t["conditions"], t["percent"]), (2, 3, 0.0))
+                texts = {d["text"]: d["status"] for d in got["include/hdr/included_not_called.hpp"]["decisions"]}
+                self.assertEqual(texts, {"v >= lo and v <= hi": "not_reached", "x < 0": "not_reached"})
 
     def test_header_code_is_tracked(self):
         """Templates, constexpr (runtime calls), inline functions, class
