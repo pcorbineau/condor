@@ -141,10 +141,26 @@ def _case_code(case, function: str | None) -> tuple[str, str]:
         prev = i
     if prev < len(lines) - 1:
         excerpt.append(_t("test_code_gap"))
-    return "".join(excerpt), "".join(line(i) for i in range(len(lines)))
+    full = "".join(line(i) for i in range(len(lines)))
+    return "".join(excerpt), full, [lines[i][0] for i in hits], lines[-1][0]
 
 
-def _test_links(report, tests, function: str | None = None) -> str:
+def _file_id(path: str) -> str:
+    return "tf-" + re.sub(r"[^A-Za-z0-9_-]", "_", path)
+
+
+def _test_files(report, files: dict) -> str:
+    """Each test file used on a page, once, for the expanded popups (details.js
+    copies it into the window; without JavaScript the test case is shown)."""
+    out = []
+    for path, abs_path in sorted(files.items()):
+        lines = "".join(_t("test_code_line", cls="", ln=ln, code=e(sources.get_line(abs_path, ln)))
+                        for ln in range(1, sources.line_count(abs_path) + 1))
+        out.append(_t("test_file_source", id=_file_id(path), lines=lines))
+    return "".join(out)
+
+
+def _test_links(report, tests, function: str | None = None, files: dict | None = None) -> str:
     """Test names; discovered test cases show their code in a hover popup."""
     out = []
     for tid in sorted(tests):
@@ -155,17 +171,22 @@ def _test_links(report, tests, function: str | None = None) -> str:
         count = len(_case_lines(case))
         end = case.line + count - 1
         span = f"{where}–{end} · {count} lines" if count > 1 else where
-        excerpt, full = _case_code(case, function)
-        out.append(_t("test_link", label=e(name), where=e(span), code=excerpt, full=full))
+        excerpt, full, hits, end = _case_code(case, function)
+        path = where.rsplit(":", 1)[0]
+        if files is not None:
+            files[path] = case.file
+        out.append(_t("test_link", label=e(name), where=e(span), code=excerpt, full=full,
+                      file_id=_file_id(path), case_range=f"{case.line}-{end}",
+                      hits=",".join(map(str, hits))))
     return ", ".join(out)
 
 
-def _vectors(r, executed, report=None, function=None):
+def _vectors(r, executed, report=None, function=None, files=None):
     d = r.decision
     if not d.has_vectors:
         return ""
     rows = [_t("vector_row", index=f"#{k}", cells=_cells(vec), result=_outcome(res),
-               tests=_test_links(report, tests, function))
+               tests=_test_links(report, tests, function, files))
             for vec, (k, res, tests) in executed.items()]
     return _t("vectors", count=len(executed), min_tests=r.min_tests, header=_header(r),
               rows="".join(rows) or _t("vectors_empty"))
@@ -270,7 +291,7 @@ def _graph(r):
 # ---------------------------------------------------------------- pages
 
 
-def _decision_block(r, report=None):
+def _decision_block(r, report=None, files=None):
     d = r.decision
     executed = executed_index(d)
     function = sources.enclosing_function(d.abs_path, d.line, d.col)
@@ -283,12 +304,12 @@ def _decision_block(r, report=None):
         measurable=r.measurable,
         suppressed=(_t("suppressed", reason=e(d.suppressed or "no reason given"))
                     if d.suppressed is not None else ""),
-        vectors=_graph(r) + _vectors(r, executed, report, function),
+        vectors=_graph(r) + _vectors(r, executed, report, function, files),
         gaps=_missing(r, executed),
         infeasible=(_t("infeasible", items="".join(
             _t("list_item", text=e(f"{d.conditions[i].id} is infeasible: {w}"))
             for i, w in sorted(r.infeasible.items()))) if r.infeasible else ""),
-        reached=(_t("reached", tests=_test_links(report, d.reached_tests, function))
+        reached=(_t("reached", tests=_test_links(report, d.reached_tests, function, files))
                  if d.reached_tests else ""),
     )
 
@@ -323,6 +344,7 @@ def _file_page(report, f, back=None):
                 conds_by_line.setdefault(c.line, []).append((c, r))
     n = sources.line_count(f.abs_path)
     lines = [] if n else [_t("no_source")]
+    test_files = {}
     for ln in range(1, n + 1):
         text = sources.get_line(f.abs_path, ln)
         items = conds_by_line.get(ln, [])
@@ -332,10 +354,10 @@ def _file_page(report, f, back=None):
         else:
             code = e(text)
         lines.append(_t("source_line", cls=status_by_line.get(ln, ""), ln=ln, code=code))
-        lines += [_decision_block(r, report) for r in by_end.get(ln, [])]
+        lines += [_decision_block(r, report, test_files) for r in by_end.get(ln, [])]
     body = _t("file", path=e(f.path), stats=_stats(f.totals, report.threshold,
                                                  f.totals.percent + 1e-9 >= report.threshold),
-              lines="\n".join(lines))
+              lines="\n".join(lines), test_files=_test_files(report, test_files))
     return _page(report, f"condor · {f.path}", body, "../", back)
 
 

@@ -261,3 +261,4 @@ svg.bdd .edge-label.unknown { fill: var(--muted); }
 .tc:has(.tc-expand input:checked) .tc-open { display: none; }
 .tc:has(.tc-expand input:checked) .tc-close { display: inline; }
 .tc:has(.tc-expand input:checked) .tc-full { display: block; flex: 1; max-height: none; font-size: 13px; }
+.tc-line.case { background: color-mix(in srgb, var(--accent) 5%, transparent); }
