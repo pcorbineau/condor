@@ -1,0 +1,1 @@
+{"name": "@J_NAME@", "target": "@J_TARGET@", "binary": "$<TARGET_FILE:@J_TARGET@>", "profile_dir": "@J_PDIR@"}

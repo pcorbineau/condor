@@ -1,0 +1,124 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from condor import analysis
+from condor.diagnostics import Diagnostics
+from condor.model import Condition, Decision
+from condor.reporters import html as html_rep, json_report, terminal
+
+FIXTURE = Path(__file__).parent / "fixtures" / "decisions.c"
+SCHEMA = Path(__file__).parents[1] / "src" / "condor" / "schema" / "condor-report.schema.json"
+
+
+def three_decision():
+    # `a && (b || c)` on line 4, columns are 1-based byte columns.
+    line = 4
+    text = FIXTURE.read_text().splitlines()[line - 1]
+    col = text.index("a &&") + 1
+    conds = [Condition(0, "a", line, col), Condition(1, "b", line, col + 6),
+             Condition(2, "c", line, col + 11)]
+    d = Decision("decisions.c", str(FIXTURE), line, col, line, col + 13, conds, text="a && (b || c)")
+    d.cond_spans = [(line, c.col, line, c.col + 1) for c in conds]
+    return d
+
+
+def coupled_decision():
+    line = 9
+    text = FIXTURE.read_text().splitlines()[line - 1]
+    s1 = text.index("x > 0") + 1
+    s2 = text.index("x > 0", s1) + 1
+    conds = [Condition(0, "x > 0", line, s1), Condition(1, "x > 0", line, s2)]
+    d = Decision("decisions.c", str(FIXTURE), line, s1 - 1, line, s2 + 6, conds)
+    d.cond_spans = [(line, s1, line, s1 + 5), (line, s2, line, s2 + 5)]
+    return d
+
+
+class FakeManifest:
+    compiler = {"id": "Clang", "version": "test"}
+    backend = "clang"
+    source_dir = FIXTURE.parent
+
+
+class AnalysisTest(unittest.TestCase):
+    def test_pairs(self):
+        self.assertTrue(analysis.is_pair((True, False, None), (False, None, None), 0))
+        self.assertFalse(analysis.is_pair((True, False, True), (True, True, False), 1))
+
+    def test_full_coverage(self):
+        d = three_decision()
+        for vec, res in [((True, True, None), True), ((False, None, None), False),
+                         ((True, False, False), False), ((True, False, True), True)]:
+            d.add_vector(vec, res, "t")
+        r = analysis.analyze(d)
+        self.assertEqual(r.covered, [True, True, True])
+        self.assertEqual(r.status, "covered")
+        self.assertEqual(r.gaps, [])
+
+    def test_gap_suggestions_pair_with_executed(self):
+        d = three_decision()
+        d.add_vector((True, False, False), False, "t1")
+        d.add_vector((True, False, True), True, "t2")
+        r = analysis.analyze(d)
+        self.assertEqual(r.covered, [False, False, True])
+        by_cond = {g.condition.id: g for g in r.gaps}
+        self.assertEqual(set(by_cond), {"C1", "C2"})
+        g = by_cond["C1"]
+        self.assertEqual(g.need, (False, None, None))
+        self.assertFalse(g.expect)
+        self.assertTrue(g.pair_with.executed)
+        self.assertEqual(g.pair_with.tests, ["t2"])
+        # Applying every suggestion must reach full coverage.
+        for s in r.suggestions:
+            d.add_vector(s.values, s.expect, "new")
+        self.assertEqual(analysis.analyze(d).status, "covered")
+
+    def test_not_reached_gets_full_suggestion_set(self):
+        d = three_decision()
+        r = analysis.analyze(d)
+        self.assertEqual(r.status, "not_reached")
+        for s in r.suggestions:
+            d.add_vector(s.values, s.expect, "new")
+        self.assertEqual(analysis.analyze(d).status, "covered")
+        self.assertLessEqual(len(r.suggestions), 4)
+
+    def test_coupled_condition_is_infeasible(self):
+        d = coupled_decision()
+        d.add_vector((True, True), True, "t")
+        d.add_vector((False, None), False, "t")
+        r = analysis.analyze(d)
+        self.assertIn(1, r.infeasible)
+        self.assertEqual(r.status, "covered")
+
+    def test_reports_render(self):
+        d = three_decision()
+        d.add_vector((True, False, False), False, "t1")
+        diags = Diagnostics()
+        diags.warning("CONDOR_TEST_NO_PROFILE", "demo", hint="h")
+        report = analysis.build_report(FakeManifest, [d], diags, 100)
+        self.assertFalse(report.passed)
+        out = terminal.render(report, color=False)
+        self.assertIn("Missing:", out)
+        self.assertIn("FAIL", out)
+        data = json.loads(json_report.render(report))
+        self.assertEqual(data["schema_version"], 1)
+        self.assertEqual(data["files"][0]["decisions"][0]["status"], "partial")
+        self._validate(data)
+        with tempfile.TemporaryDirectory() as tmp:
+            index = html_rep.write(report, Path(tmp))
+            self.assertTrue((Path(tmp) / "report.css").is_file())
+            page = (Path(tmp) / "files" / "decisions.c.html").read_text()
+            self.assertIn('class="c-miss"', page)
+            self.assertIn("report.css", index.read_text())
+
+    def _validate(self, data):
+        try:
+            import jsonschema
+        except ImportError:
+            self.skipTest("jsonschema not installed")
+        jsonschema.validate(data, json.loads(SCHEMA.read_text()))
+
+
+if __name__ == "__main__":
+    unittest.main()

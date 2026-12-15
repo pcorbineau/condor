@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/paulcorbineau/condor/schema/condor-report.schema.json",
+  "title": "condor MC/DC report",
+  "type": "object",
+  "required": ["schema_version", "tool", "backend", "threshold", "passed", "totals", "diagnostics", "files"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {"name": {"const": "condor"}, "version": {"type": "string"}}
+    },
+    "generated_at": {"type": "string"},
+    "backend": {"enum": ["clang", "gcc", ""]},
+    "compiler": {"type": "object"},
+    "source_dir": {"type": "string"},
+    "threshold": {"type": "number"},
+    "passed": {"type": "boolean"},
+    "totals": {"$ref": "#/$defs/totals"},
+    "diagnostics": {"type": "array", "items": {"$ref": "#/$defs/diagnostic"}},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "totals", "decisions"],
+        "properties": {
+          "path": {"type": "string"},
+          "totals": {"$ref": "#/$defs/totals"},
+          "decisions": {"type": "array", "items": {"$ref": "#/$defs/decision"}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "totals": {
+      "type": "object",
+      "required": ["decisions", "decisions_covered", "conditions", "conditions_covered",
+                   "conditions_infeasible", "suppressed", "percent"],
+      "properties": {
+        "decisions": {"type": "integer"},
+        "decisions_covered": {"type": "integer"},
+        "conditions": {"type": "integer"},
+        "conditions_covered": {"type": "integer"},
+        "conditions_infeasible": {"type": "integer"},
+        "suppressed": {"type": "integer"},
+        "percent": {"type": "number"}
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "required": ["level", "code", "message"],
+      "properties": {
+        "level": {"enum": ["error", "warning", "info"]},
+        "code": {"type": "string", "pattern": "^CONDOR_"},
+        "message": {"type": "string"},
+        "hint": {"type": "string"},
+        "target": {"type": "string"}
+      }
+    },
+    "values": {
+      "type": "object",
+      "patternProperties": {"^C[0-9]+$": {"type": ["boolean", "null"]}},
+      "additionalProperties": false
+    },
+    "pair": {
+      "type": ["object", "null"],
+      "required": ["values", "result", "executed", "tests"],
+      "properties": {
+        "values": {"$ref": "#/$defs/values"},
+        "result": {"type": ["boolean", "null"]},
+        "executed": {"type": "boolean"},
+        "tests": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": ["id", "file", "line", "col", "end_line", "end_col", "text", "status",
+                   "conditions", "min_tests", "tested_vectors", "vectors_known", "reached_by",
+                   "gaps", "suggested_tests", "infeasible"],
+      "properties": {
+        "id": {"type": "string"},
+        "file": {"type": "string"},
+        "line": {"type": "integer"},
+        "col": {"type": "integer"},
+        "end_line": {"type": "integer"},
+        "end_col": {"type": "integer"},
+        "text": {"type": "string"},
+        "status": {"enum": ["covered", "partial", "not_reached", "suppressed"]},
+        "suppressed_reason": {"type": ["string", "null"]},
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "text", "covered", "infeasible"],
+            "properties": {
+              "id": {"type": "string"},
+              "text": {"type": "string"},
+              "line": {"type": "integer"},
+              "col": {"type": "integer"},
+              "covered": {"type": "boolean"},
+              "infeasible": {"type": "boolean"}
+            }
+          }
+        },
+        "min_tests": {"type": "integer"},
+        "tested_vectors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["values", "result", "tests"],
+            "properties": {
+              "values": {"$ref": "#/$defs/values"},
+              "result": {"type": "boolean"},
+              "tests": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        },
+        "vectors_known": {"type": "boolean"},
+        "reached_by": {"type": "array", "items": {"type": "string"}},
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["condition", "condition_text", "need", "expect", "pair_with", "description"],
+            "properties": {
+              "condition": {"type": "string"},
+              "condition_text": {"type": "string"},
+              "need": {"oneOf": [{"$ref": "#/$defs/values"}, {"type": "null"}]},
+              "expect": {"type": ["boolean", "null"]},
+              "pair_with": {"$ref": "#/$defs/pair"},
+              "note": {"type": ["string", "null"]},
+              "description": {"type": "string"}
+            }
+          }
+        },
+        "suggested_tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["values", "expect", "covers"],
+            "properties": {
+              "values": {"$ref": "#/$defs/values"},
+              "expect": {"type": ["boolean", "null"]},
+              "covers": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        },
+        "infeasible": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["condition", "reason"],
+            "properties": {"condition": {"type": "string"}, "reason": {"type": "string"}}
+          }
+        }
+      }
+    }
+  }
+}

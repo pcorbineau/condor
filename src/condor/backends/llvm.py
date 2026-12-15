@@ -1,0 +1,135 @@
+"""LLVM backend: llvm-profdata + llvm-cov export (Clang >= 18)."""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from pathlib import Path
+
+from . import DecisionTable, require_tool
+from .. import diagnostics as dg
+from ..diagnostics import CondorError, EXIT_UNSUPPORTED
+
+MCDC_BRANCH_KIND = 6
+
+
+def _run(cmd, what):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError as e:
+        raise CondorError(f"{what} failed to start: {e}", EXIT_UNSUPPORTED, dg.TOOL_FAILED)
+    return p
+
+
+def _safe(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_]", "_", name)
+
+
+def collect(m, diags, attribution: bool = True):
+    profdata_tool = require_tool(m.tools.get("llvm_profdata", ""), "llvm-profdata")
+    cov_tool = require_tool(m.tools.get("llvm_cov", ""), "llvm-cov")
+
+    objects = [o for o in m.objects if Path(o).is_file()]
+    for o in m.objects:
+        if not Path(o).is_file():
+            diags.warning(dg.NO_DATA, f"Binary {o} does not exist (not built?).",
+                          hint="Build the project before running condor.", target=o)
+    if not objects:
+        raise CondorError("No instrumented binaries found.", 2, dg.NO_DATA,
+                          hint="Register tests with condor_add_test() and build them.")
+
+    out_dir = m.condor_dir / "profdata"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    groups: list[tuple[str | None, list[Path]]] = []
+    all_raw: list[Path] = []
+    for t in m.tests:
+        raws = sorted(Path(t.profile_dir).glob("*.profraw"))
+        if not raws:
+            diags.warning(dg.TEST_NO_PROFILE,
+                          f"Test '{t.name}' produced no coverage profile.",
+                          hint="It may have crashed, not been run, or not be linked with instrumented code.",
+                          target=t.name)
+            continue
+        all_raw += raws
+        groups.append((t.name, raws))
+
+    if not all_raw:
+        diags.error(dg.NO_DATA, "No coverage profiles found; every decision is reported as not reached.",
+                    hint="Run the tests through condor (cmake --build . --target condor).")
+    if not attribution or not groups:
+        groups = [(None, all_raw)]
+
+    table = DecisionTable(m)
+    for test, raws in groups:
+        prof = out_dir / f"{_safe(test or 'all')}.profdata"
+        if raws:
+            p = _run([profdata_tool, "merge", "-sparse", "-o", str(prof), *map(str, raws)], "llvm-profdata")
+            if p.returncode != 0:
+                diags.error(dg.TOOL_FAILED, f"llvm-profdata merge failed for {test or 'all'}: {p.stderr.strip()}",
+                            hint="Make sure llvm-profdata matches the compiler version.")
+                continue
+        else:
+            p = _run([profdata_tool, "merge", "-o", str(prof)], "llvm-profdata")
+            if p.returncode != 0 or not prof.is_file():
+                # Can't produce empty profile: nothing more to do.
+                continue
+        cmd = [cov_tool, "export", objects[0], *sum((["-object", o] for o in objects[1:]), []),
+               f"-instr-profile={prof}"]
+        p = _run(cmd, "llvm-cov")
+        if p.returncode != 0:
+            diags.error(dg.TOOL_FAILED, f"llvm-cov export failed: {p.stderr.strip()}",
+                        hint="Make sure llvm-cov matches the compiler version.")
+            continue
+        _parse_export(json.loads(p.stdout), table, test, diags)
+
+    decisions = table.decisions()
+    if objects and not decisions and not diags.has_errors:
+        diags.warning(dg.NO_MCDC_DATA,
+                      "Coverage data has no MC/DC decisions (no decision with 2+ conditions, "
+                      "or code not compiled with -fcoverage-mcdc).",
+                      hint="Check that condor_instrument() is applied to the library under test.")
+    return decisions
+
+
+def _parse_export(data, table: DecisionTable, test, diags):
+    for unit in data.get("data", []):
+        for f in unit.get("files", []):
+            filename = f.get("filename", "")
+            rel = table.rel(filename)
+            if rel is None:
+                continue
+            records = f.get("mcdc_records")
+            if records is None:
+                continue
+            branches = [b for b in f.get("branches", []) if len(b) >= 9]
+            for rec in records:
+                _add_record(table, filename, rel, rec, branches, test)
+
+
+def _add_record(table, filename, rel, rec, branches, test):
+    span = tuple(rec[0:4])
+    covered = rec[-2]
+    vectors = rec[-1]
+    if not isinstance(covered, list) or not isinstance(vectors, list):
+        return
+    n = len(covered)
+    (l0, c0, l1, c1) = span
+
+    def inside(b):
+        return (b[0], b[1]) >= (l0, c0) and (b[2], b[3]) <= (l1, c1)
+
+    cands = [b for b in branches if inside(b) and b[8] == MCDC_BRANCH_KIND]
+    if len(cands) != n:
+        cands = [b for b in branches if inside(b)]
+    spans = sorted({tuple(b[0:4]) for b in cands})
+    d = table.get(filename, rel, span, spans if len(spans) == n else None, n)
+    for tv in vectors:
+        if not tv.get("executed", True):
+            continue
+        conds = tv.get("conditions", [])
+        vec = tuple(None if c is None else bool(c) for c in conds)
+        if len(vec) != n:
+            continue
+        d.add_vector(vec, bool(tv.get("result")), test)

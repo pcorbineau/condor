@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "source_dir": "@J_SRC@",
+  "binary_dir": "@J_BIN@",
+  "condor_dir": "@J_CDIR@",
+  "ctest": "@J_CTEST@",
+  "config": "$<CONFIG>",
+  "backend": "@J_FAMILY@",
+  "compiler": {"id": "@J_CID@", "version": "@J_CVER@", "path": "@J_CPATH@"},
+  "support": {"supported": @J_SUPPORTED@, "reason": "@J_REASON@", "hint": "@J_HINT@"},
+  "tools": {"llvm_cov": "@J_LLVM_COV@", "llvm_profdata": "@J_LLVM_PROFDATA@", "gcov": "@J_GCOV@"},
+  "threshold": @J_THRESHOLD@,
+  "exclude": @J_EXCLUDE@,
+  "reports": @J_REPORTS@,
+  "instrumented": @J_INSTRUMENTED@,
+  "objects": [
+    @J_OBJECTS@
+  ],
+  "tests": [
+    @J_TESTS@
+  ]
+}

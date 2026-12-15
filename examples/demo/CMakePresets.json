@@ -1,0 +1,26 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "mcdc",
+      "displayName": "MC/DC (Clang)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-mcdc",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CONDOR_ENABLE": "ON"
+      }
+    },
+    {
+      "name": "mcdc-gcc",
+      "inherits": "mcdc",
+      "displayName": "MC/DC (GCC)",
+      "binaryDir": "${sourceDir}/build-mcdc-gcc",
+      "cacheVariables": { "CMAKE_C_COMPILER": "gcc" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "mcdc", "configurePreset": "mcdc", "targets": ["condor"] },
+    { "name": "mcdc-check", "configurePreset": "mcdc", "targets": ["condor-check"] }
+  ]
+}

@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.9" }
+      - run: pip install jsonschema
+      - run: python -m unittest discover -s tests -v
+        env: { PYTHONPATH: src }
+
+  demo:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, cc: clang-18, setup: "sudo apt-get install -y clang-18 llvm-18 ninja-build" }
+          - { os: ubuntu-24.04, cc: gcc-14, setup: "sudo apt-get install -y gcc-14 ninja-build" }
+          - { os: macos-latest, cc: "$(brew --prefix llvm)/bin/clang", setup: "brew install llvm ninja" }
+          - { os: windows-latest, cc: clang-cl, setup: "choco install ninja -y" }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - run: ${{ matrix.setup }}
+      # The demo is deliberately incomplete: condor-check must fail with exit 1
+      # and still produce a JSON report.
+      - name: Demo
+        run: |
+          cmake -S examples/demo -B build -G Ninja -DCMAKE_C_COMPILER="${{ matrix.cc }}" -DCONDOR_ENABLE=ON
+          if cmake --build build --target condor-check; then exit 1; fi
+          test -f build/condor/report/condor-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: condor-report-${{ matrix.os }}-${{ strategy.job-index }}
+          path: build/condor/report/
+
+  unsupported-compiler:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: MSVC must be rejected with a clear message
+        shell: bash
+        run: |
+          if cmake -S examples/demo -B build -DCONDOR_ENABLE=ON 2> err.txt; then exit 1; fi
+          grep -q "does not support MC/DC" err.txt
