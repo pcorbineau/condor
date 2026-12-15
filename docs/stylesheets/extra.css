@@ -145,3 +145,7 @@ body[data-md-color-scheme="slate"][data-md-color-scheme="slate"] {
   transition: border-color .15s;
 }
 .md-typeset .condor-kicker a:hover { border-bottom-color: currentColor; }
+
+/* Screenshots matching the active color scheme */
+[data-md-color-scheme="default"] .condor-dark,
+[data-md-color-scheme="slate"] .condor-light { display: none !important; }

@@ -19,7 +19,8 @@ Condor runs your tests and tells you **exactly which test is missing**: the inpu
 
 <div class="condor-home" markdown>
 
-![Condor terminal output](assets/hero-terminal.png){ .condor-shot .condor-shot--terminal }
+![Condor terminal output](assets/hero-terminal-light.png){ .condor-shot .condor-shot--terminal .condor-light }
+![Condor terminal output](assets/hero-terminal-dark.png){ .condor-shot .condor-shot--terminal .condor-dark }
 
 ## Three lines of CMake
 
@@ -37,7 +38,8 @@ cmake --build build --target condor
 
 <p class="condor-kicker"><a href="demo/report/files/src_overheat.cpp.html">Live demo: click the report below and explore it ↓</a></p>
 
-[![Condor HTML report](assets/hero-html.png){ .condor-shot }](demo/report/files/src_overheat.cpp.html)
+[![Condor HTML report](assets/hero-html-light.png){ .condor-shot .condor-light }](demo/report/files/src_overheat.cpp.html)
+[![Condor HTML report](assets/hero-html-dark.png){ .condor-shot .condor-dark }](demo/report/files/src_overheat.cpp.html)
 
 ## Features
 
