@@ -17,14 +17,15 @@ jobs:
         env: { PYTHONPATH: src }
 
   demo:
+    name: demo-${{ matrix.label }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, cc: clang-18, setup: "sudo apt-get install -y clang-18 llvm-18 ninja-build" }
-          - { os: ubuntu-24.04, cc: gcc-14, setup: "sudo apt-get install -y gcc-14 ninja-build" }
-          - { os: macos-latest, cc: "$(brew --prefix llvm)/bin/clang", setup: "brew install llvm ninja" }
-          - { os: windows-latest, cc: clang-cl, setup: "choco install ninja -y" }
+          - { label: linux-clang18, os: ubuntu-24.04, cc: clang-18, setup: "sudo apt-get install -y clang-18 llvm-18 ninja-build" }
+          - { label: linux-gcc14, os: ubuntu-24.04, cc: gcc-14, setup: "sudo apt-get install -y gcc-14 ninja-build" }
+          - { label: macos-llvm, os: macos-latest, cc: "$(brew --prefix llvm)/bin/clang", setup: "brew install llvm ninja" }
+          - { label: windows-clang-cl, os: windows-latest, cc: clang-cl, setup: "choco install ninja -y" }
     runs-on: ${{ matrix.os }}
     defaults:
       run: { shell: bash }
@@ -45,7 +46,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: condor-report-${{ matrix.os }}-${{ strategy.job-index }}
+          name: condor-report-${{ matrix.label }}
           path: build/condor/report/
 
   unsupported-compiler:
