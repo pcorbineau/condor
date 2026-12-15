@@ -51,13 +51,15 @@ To share it or save it as a CI artifact, copy the whole `html/` folder. `index.h
 Summary cards (MC/DC %, conditions, decisions, missing), PASS/FAIL, diagnostics, and a file table with coverage bars.
 It follows the system's light or dark theme.
 
-![HTML index](../assets/html-index.png)
+![HTML index](../assets/html-index-light.png){ .condor-shot .condor-light }
+![HTML index](../assets/html-index-dark.png){ .condor-shot .condor-dark }
 
 ### File pages
 
 The full source, with decisions highlighted and conditions underlined in their status color. Each decision opens a card with these sections:
 
-![HTML file page](../assets/html-file.png)
+![HTML file page](../assets/html-file-light.png){ .condor-shot .condor-light }
+![HTML file page](../assets/html-file-dark.png){ .condor-shot .condor-dark }
 
 If you host reports next to your docs or a CI dashboard, add a back link:
 

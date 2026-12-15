@@ -79,7 +79,8 @@ FAIL: 33.33% (threshold 100%)
 
 In the HTML report, the dashed red arcs from C2 and C3 are branches that no test ever took:
 
-![Decision graph before](../assets/overheat-before.png)
+![Decision graph before](../assets/overheat-before-light.png){ .condor-shot .condor-light }
+![Decision graph before](../assets/overheat-before-dark.png){ .condor-shot .condor-dark }
 
 [Open this report](../demo/report/files/src_overheat.cpp.html){ .md-button }
 
@@ -157,7 +158,8 @@ Each condition now has an independence pair. Four tests is the minimum for three
 | C2 `> 70` | #3 vs #1 | 80 °C with the fan broken vs 50 °C |
 | C3 `fan_broken` | #3 vs #2 | 80 °C with the fan broken vs 80 °C with the fan working |
 
-![Decision graph after](../assets/overheat-after.png)
+![Decision graph after](../assets/overheat-after-light.png){ .condor-shot .condor-light }
+![Decision graph after](../assets/overheat-after-dark.png){ .condor-shot .condor-dark }
 
 ## Summary
 

@@ -77,24 +77,26 @@ body[data-md-color-scheme="slate"][data-md-color-scheme="slate"] {
   margin: 0.3rem;
 }
 
+/* Screenshots sit on a gradient "stage" so they stand out from a page
+   using the same light/dark theme. */
 .md-typeset img.condor-shot {
   display: block;
+  box-sizing: border-box;
   margin: 1.5rem auto;
   max-width: min(100%, 1100px);
-  border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  padding: clamp(12px, 3vw, 36px);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+  box-shadow: 0 24px 60px -18px rgba(79, 70, 229, 0.55);
 }
 
-/* Transparent PNG with rounded corners: drop-shadow follows its outline. */
+[data-md-color-scheme="slate"] .md-typeset img.condor-shot {
+  background: linear-gradient(135deg, #312e81 0%, #5b21b6 50%, #9d174d 100%);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.8);
+}
+
 .md-typeset img.condor-shot--terminal {
-  max-width: min(100%, 820px);
-  border-radius: 0;
-  box-shadow: none;
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.25));
-}
-
-[data-md-color-scheme="slate"] .md-typeset img.condor-shot--terminal {
-  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.6));
+  max-width: min(100%, 860px);
 }
 
 .condor-center {
