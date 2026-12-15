@@ -2,17 +2,20 @@
 
 | Compiler | Supported | Tested inputs | Per-test attribution | Gap suggestions |
 |---|---|---|---|---|
-| Clang ≥ 18 (Linux, macOS) | ✅ recommended | ✅ | ✅ | Exact |
-| clang-cl ≥ 18 (Windows) | ✅ recommended | ✅ | ✅ | Exact |
+| Clang ≥ 22 (Linux, macOS) | ✅ recommended | ✅ | ✅ | Exact |
+| clang-cl ≥ 22 (Windows) | ✅ recommended | ✅ | ✅ | Exact |
+| Clang / clang-cl 18–21 | ✅ | ❌ | ✅ | Less specific |
 | GCC ≥ 14 (`-fcondition-coverage`) | ✅ | ❌ | ❌ | Less specific |
-| Apple Clang | Only if it supports `-fcoverage-mcdc` | ✅ | ✅ | Exact |
+| Apple Clang | Only if it supports `-fcoverage-mcdc` | Depends on its LLVM version (≥ 22) | ✅ | Exact if tested inputs are available |
 | MSVC `cl.exe` | ❌ | | | |
 
-## GCC limitations
+## GCC and Clang 18–21 limitations
 
-GCC only reports whether each condition was shown to work independently, as a true and a false flag. It doesn't
-record which input combinations the tests used. As a result, the report has no truth table (`vectors_known: false`), no
-list of tests per input, and less specific hints. For the best feedback, use Clang.
+GCC and Clang 18–21 only report, for each condition, whether it was shown to affect the outcome on its own, as a true flag and a false flag. They don't
+export which input combinations the tests used. As a result, the report has no "Tested inputs" table (`vectors_known: false`), and
+its hints are less specific. Condor still computes coverage and suggests tests. The terminal footer says
+`tested inputs unknown (GCC)` or `tested inputs not recorded by this compiler (needs Clang >= 22)`. With GCC there's also no
+per-test attribution. For the best feedback, use Clang ≥ 22.
 
 ## Windows
 

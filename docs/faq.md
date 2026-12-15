@@ -17,7 +17,7 @@
     Run `cmake --build build-mcdc --target condor-clean` (or `condor clean`).
 
 ??? question "Can I use GCC?"
-    Yes, with GCC ≥ 14. The report shows which conditions are covered, but has no truth tables and no "reached by" information. Use Clang for exact suggestions.
+    Yes, with GCC ≥ 14. The report shows which conditions are covered, but has no truth tables and no "reached by" information. Use Clang ≥ 22 for exact suggestions.
 
 ??? question "It's slow on a big test suite"
     Use `--no-attribution` to skip matching coverage to individual tests, `--no-run` to re-render the existing data, or `--since` to focus on your changes.
