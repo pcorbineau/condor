@@ -14,13 +14,14 @@ from pathlib import Path
 from string import Template
 
 from .. import sources
-from . import outcome_str, val
+from . import executed_index, missing_rows, outcome_str, val
 
 CSS_NAME = "report.css"
 e = html.escape
 
 # Decision graph geometry (px)
-NODE_W, NODE_H, STEP, TERM_W = 118, 44, 150, 64
+NODE_H, TERM_W, GAP = 44, 64, 32
+CHAR_W, LABEL_MAX = 7.4, 22
 ARC_BASE, ARC_GROW, MARGIN = 34, 18, 10
 
 
@@ -106,34 +107,17 @@ def _vectors(r, executed):
 
 
 def _missing(r, executed):
-    if not r.gaps:
-        return ""
-    groups = {}
-    for g in r.gaps:
-        groups.setdefault(g.need, []).append(g)
     rows = []
-    for need, gaps in groups.items():
-        covers = ", ".join(g.condition.id for g in gaps)
-        if need is None:
-            rows += [_t("missing_note_row", covers=g.condition.id, note=e(g.note or "No suggestion."))
-                     for g in gaps]
+    for row in missing_rows(r, executed):
+        covers = ", ".join(c.id for c in row["covers"])
+        if row["need"] is None:
+            rows.append(_t("missing_note_row", covers=covers, note=e(row["note"])))
             continue
-        pairs = []
-        for g in gaps:
-            p = g.pair_with
-            if p is None:
-                continue
-            if p.executed and p.values in executed:
-                ref = f"#{executed[p.values][0]}"
-            elif p.values in groups:
-                ref = "+ " + ", ".join(x.condition.id for x in groups[p.values])
-            else:
-                ref = " ".join(val(x) for x in p.values)
-            pairs.append(f"{g.condition.id} ↔ {ref}")
-        target = gaps[0].condition.index if len(gaps) == 1 else None
-        rows.append(_t("missing_row", covers=covers, cells=_cells(need, target),
-                       result=_outcome(gaps[0].expect), pairs=e("; ".join(pairs))))
-    return _t("missing", header=_header(r), rows="".join(rows))
+        target = row["covers"][0].index if len(row["covers"]) == 1 else None
+        pairs = "; ".join(f"{c} ↔ {ref}" for c, ref in row["pairs"])
+        rows.append(_t("missing_row", covers=covers, cells=_cells(row["need"], target),
+                       result=_outcome(row["expect"]), pairs=e(pairs)))
+    return _t("missing", header=_header(r), rows="".join(rows)) if rows else ""
 
 
 # ---------------------------------------------------------------- graph
@@ -145,6 +129,9 @@ def _graph(r):
     d = r.decision
     entry, edges = r.graph
     n = len(d.conditions)
+    longest = max(len(_short(c.text, LABEL_MAX)) for c in d.conditions)
+    node_w = max(96, int(longest * CHAR_W) + 24)
+    step = node_w + GAP
 
     def dist(i, target):
         return (n - i) if isinstance(target, bool) else (target - i)
@@ -155,13 +142,13 @@ def _graph(r):
     # Bezier peaks reach ~3/4 of the control height.
     hmax = 0.75 * max(arc(dist(i, t)) for i, ts in edges.items() for t in ts)
     top = MARGIN + hmax + 8
-    width = 2 * MARGIN + 24 + n * STEP + TERM_W
+    width = 2 * MARGIN + 24 + n * step + TERM_W
     height = top + NODE_H + hmax + 12 + MARGIN
 
     def x_of(target):
         if target is True or target is False:
-            return MARGIN + 24 + n * STEP
-        return MARGIN + 24 + target * STEP
+            return MARGIN + 24 + n * step
+        return MARGIN + 24 + target * step
 
     taken = {}
     if d.has_vectors:
@@ -174,8 +161,8 @@ def _graph(r):
     for c in d.conditions:
         x = x_of(c.index)
         nodes.append(_t("graph_node.svg", cls=_cond_cls(r, c.index), title=e(f"{c.id}: {c.text}"),
-                        x=x, y=top, w=NODE_W, h=NODE_H, cx=x + NODE_W / 2, y1=top + 17, y2=top + 34,
-                        id=c.id, text=e(_short(c.text))))
+                        x=x, y=top, w=node_w, h=NODE_H, cx=x + node_w / 2, y1=top + 17, y2=top + 34,
+                        id=c.id, text=e(_short(c.text, LABEL_MAX))))
     tx = x_of(True)
     for outcome, label in ((True, "true"), (False, "false")):
         y = top - 4 if outcome else top + NODE_H / 2 + 2
@@ -185,8 +172,8 @@ def _graph(r):
     for i, (on_true, on_false) in sorted(edges.items()):
         for value, target in ((True, on_true), (False, on_false)):
             h = arc(dist(i, target))
-            x1 = x_of(i) + NODE_W * 0.7
-            x2 = x_of(target) + (TERM_W * 0.5 if isinstance(target, bool) else NODE_W * 0.3)
+            x1 = x_of(i) + node_w * 0.7
+            x2 = x_of(target) + (TERM_W * 0.5 if isinstance(target, bool) else node_w * 0.3)
             if value:
                 y1 = top
                 y2 = top - 4 if target is True else top
@@ -220,8 +207,7 @@ def _graph(r):
 
 def _decision_block(r):
     d = r.decision
-    executed = {vec: (k, res, tests) for k, (vec, (res, tests)) in enumerate(
-        sorted(d.vectors.items(), key=lambda kv: str(kv[0])), 1)}
+    executed = executed_index(d)
     return _t(
         "decision",
         open=" open" if r.status in ("partial", "not_reached") else "",

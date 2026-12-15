@@ -6,7 +6,7 @@ import os
 import sys
 
 from .. import sources
-from . import cond_label, gap_sentence, outcome_str, val
+from . import executed_index, missing_rows, outcome_str, val
 
 
 def _enable_windows_ansi() -> bool:
@@ -52,6 +52,7 @@ class _Style:
     def dim(self, s): return self("2", s)
     def bold(self, s): return self("1", s)
     def cyan(self, s): return self("36", s)
+    def magenta(self, s): return self("35", s)
 
 
 def _byte_to_char(line: str, col: int) -> int:
@@ -96,38 +97,67 @@ def _source_lines(r, st):
     return out
 
 
-def render_decision(r, st, bullet) -> list[str]:
+def _value(st, x, target=False):
+    text = val(x)
+    if x is None:
+        out = st.dim(text)
+    else:
+        out = st.cyan(text) if x else st.magenta(text)
+    return st.bold(st.red(text)) if target else out
+
+
+def _cond_color(st, r, i):
+    if i in r.infeasible:
+        return st.dim
+    return st.green if r.covered[i] else st.red
+
+
+def render_decision(r, st, arrow) -> list[str]:
     d = r.decision
     status = r.status
-    if status == "covered":
-        tag = st.green("covered")
-    elif status == "suppressed":
-        tag = st.dim(f"suppressed: {d.suppressed or 'no reason given'}")
-    elif status == "not_reached":
-        tag = st.red("NOT REACHED")
-    else:
-        tag = st.yellow("partial")
-    head = (f"{st.bold(f'{d.file}:{d.line}:{d.col}')}  {tag}  "
-            f"{r.covered_count}/{r.measurable} conditions")
-    lines = [head]
+    tag = {"covered": st.green("covered"), "not_reached": st.red("not reached"),
+           "suppressed": st.dim(f"suppressed: {d.suppressed or 'no reason given'}")
+           }.get(status, st.yellow("partial"))
+    lines = [f"{st.bold(f'{d.file}:{d.line}:{d.col}')}  {tag}  "
+             f"{r.covered_count}/{r.measurable} conditions"]
     lines += _source_lines(r, st)
-    if d.has_vectors and d.vectors:
-        labels = [cond_label(c, 10) for c in d.conditions]
-        widths = [max(len(lab), 1) for lab in labels]
-        lines.append("  " + st.dim(f"Tested vectors ({len(d.vectors)}, MC/DC needs at least {r.min_tests}):"))
-        hdr = "     #  " + "  ".join(lab.ljust(w) for lab, w in zip(labels, widths)) + "  -> result  tests"
-        lines.append(st.dim(hdr))
-        for k, (vec, (res, tests)) in enumerate(sorted(d.vectors.items(), key=lambda kv: str(kv[0])), 1):
-            cells = "  ".join(val(x).ljust(w) for x, w in zip(vec, widths))
-            lines.append(f"    {k:>2}  {cells}  -> {outcome_str(res):<6}  {st.dim(', '.join(sorted(tests)))}")
-    if d.reached_tests and status != "covered":
-        lines.append("  " + st.dim("Reached by: " + ", ".join(sorted(d.reached_tests))))
-    if r.gaps:
-        lines.append("  " + st.red("Missing:"))
-        for g in r.gaps:
-            lines.append(f"    {bullet} {gap_sentence(r, g)}")
+    legend = "   ".join(_cond_color(st, r, c.index)(f"{c.id} {c.text}") for c in d.conditions)
+    lines.append(f"  {'':>5}   {legend}")
+
+    executed = executed_index(d)
+    rows = missing_rows(r, executed)
+    if not executed and not rows:
+        return lines
+
+    label_w = max([3] + [len("+ " + ", ".join(c.id for c in row["covers"])) for row in rows])
+    widths = [max(len(c.id), 1) for c in d.conditions]
+
+    def cells(vec, target=None):
+        return "  ".join(_value(st, x, i == target) + " " * (w - 1)
+                         for i, (x, w) in enumerate(zip(vec, widths)))
+
+    lines.append("")
+    head = "  ".join(c.id.ljust(w) for c, w in zip(d.conditions, widths))
+    lines.append(st.dim(f"    {'':<{label_w}}  {head}  outcome"))
+    for vec, (k, res, tests) in executed.items():
+        lines.append(f"    {st.dim(f'#{k}'.ljust(label_w))}  {cells(vec)}  {outcome_str(res):<7}  "
+                     f"{st.dim(', '.join(sorted(tests)))}")
+    for row in rows:
+        label = st.red(("+ " + ", ".join(c.id for c in row["covers"])).ljust(label_w))
+        if row["need"] is None:
+            lines.append(f"    {label}  {st.dim(row['note'])}")
+            continue
+        target = row["covers"][0].index if len(row["covers"]) == 1 else None
+        if len(row["pairs"]) == 1:
+            pairs = f"pairs with {row['pairs'][0][1]}"
+        else:
+            pairs = ", ".join(f"{c} {arrow} {ref}" for c, ref in row["pairs"])
+        lines.append(f"    {label}  {cells(row['need'], target)}  {outcome_str(row['expect']):<7}  "
+                     f"{st.dim(pairs)}".rstrip())
+    tested = f"{len(executed)} tested" if d.has_vectors else "tested inputs unknown (GCC)"
+    lines.append(st.dim(f"    {tested}, MC/DC needs at least {r.min_tests}"))
     for i, why in sorted(r.infeasible.items()):
-        lines.append(f"    {st.dim(bullet + ' ' + d.conditions[i].id + ' infeasible: ' + why)}")
+        lines.append(st.dim(f"    {d.conditions[i].id} infeasible: {why}"))
     return lines
 
 
@@ -135,7 +165,7 @@ def render(report, stream=None, color: bool | None = None, include_all: bool = F
     stream = stream or sys.stdout
     st = _Style(use_color(stream, color))
     uni = _unicode_ok(stream)
-    bullet = "•" if uni else "*"
+    arrow = "↔" if uni else "<->"
     out = []
 
     comp = report.compiler or {}
@@ -153,7 +183,7 @@ def render(report, stream=None, color: bool | None = None, include_all: bool = F
         for r in f.results:
             if include_all or r.status in ("partial", "not_reached"):
                 out.append("")
-                out += render_decision(r, st, bullet)
+                out += render_decision(r, st, arrow)
 
     out.append("")
     rows = [("File", "Decisions", "Conditions", "MC/DC")]

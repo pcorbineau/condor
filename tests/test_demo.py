@@ -34,7 +34,7 @@ class DemoTest(unittest.TestCase):
             p = subprocess.run(["cmake", "--build", str(build), "--target", "condor-check"],
                                capture_output=True, text=True, env=env)
             self.assertNotEqual(p.returncode, 0, "demo is deliberately incomplete")
-            self.assertIn("Missing:", p.stdout)
+            self.assertIn("+ C", p.stdout)
             report = json.loads((build / "condor" / "report" / "condor-report.json").read_text())
             self.assertFalse(report["passed"])
             self.assertEqual(report["totals"]["conditions"], 8)

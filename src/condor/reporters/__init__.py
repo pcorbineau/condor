@@ -35,3 +35,37 @@ def gap_sentence(r, g) -> str:
     if g.note:
         s += f"  [{g.note}]"
     return s
+
+
+def executed_index(d) -> dict:
+    """Executed vector -> (number, result, tests), numbered like the reports."""
+    return {vec: (k, res, tests) for k, (vec, (res, tests)) in enumerate(
+        sorted(d.vectors.items(), key=lambda kv: str(kv[0])), 1)}
+
+
+def missing_rows(r, executed) -> list[dict]:
+    """Gaps grouped by the test to add (one new test may cover several conditions)."""
+    groups = {}
+    for g in r.gaps:
+        groups.setdefault(g.need, []).append(g)
+    rows = []
+    for need, gaps in groups.items():
+        if need is None:
+            rows += [{"covers": [g.condition], "need": None, "expect": None, "pairs": [],
+                      "note": g.note or "No suggestion."} for g in gaps]
+            continue
+        pairs = []
+        for g in gaps:
+            p = g.pair_with
+            if p is None:
+                continue
+            if p.executed and p.values in executed:
+                ref = f"#{executed[p.values][0]}"
+            elif p.values in groups:
+                ref = "+ " + ", ".join(x.condition.id for x in groups[p.values])
+            else:
+                ref = " ".join(val(x) for x in p.values)
+            pairs.append((g.condition.id, ref))
+        rows.append({"covers": [g.condition for g in gaps], "need": need,
+                     "expect": gaps[0].expect, "pairs": pairs, "note": ""})
+    return rows

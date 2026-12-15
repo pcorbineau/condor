@@ -99,7 +99,7 @@ class AnalysisTest(unittest.TestCase):
         report = analysis.build_report(FakeManifest, [d], diags, 100)
         self.assertFalse(report.passed)
         out = terminal.render(report, color=False)
-        self.assertIn("Missing:", out)
+        self.assertIn("+ C", out)
         self.assertIn("FAIL", out)
         data = json.loads(json_report.render(report))
         self.assertEqual(data["schema_version"], 1)
