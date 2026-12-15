@@ -72,11 +72,20 @@ The full example is in `examples/header-only`.
 ## `condor_add_test`
 
 ```cmake
-condor_add_test(test_target [NAME name] [ARGS ...] [WORKING_DIRECTORY dir])
+condor_add_test(test_target [NAME name] [ARGS ...] [WORKING_DIRECTORY dir]
+                [FRAMEWORK catch2|gtest|none])
 ```
 
 Use this instead of `add_test`. It registers a ctest test with the label `condor`. The test's
 coverage profile is recorded separately, so the report can show which test reached each decision.
+
+**Test cases (Clang):** Catch2 and GoogleTest are detected from the target's link libraries: anything containing `Catch2`,
+or `GTest::gtest`, `gtest_main`, `gmock`, and similar. Condor lists the test cases and runs each one on its own
+with its own coverage profile. Reports then name tests `<ctest test> › <case>` and show each case's `file:line`.
+This costs one process per test case. Use `FRAMEWORK` to override detection, or `FRAMEWORK none` to run the executable as a whole.
+
+With GCC, with plain executables, or if listing the test cases fails, the whole executable counts as one test
+(see `CONDOR_NO_TEST_CASES`).
 
 ## Targets
 

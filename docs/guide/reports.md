@@ -5,7 +5,7 @@
 --8<-- "snippets/terminal/reports-terminal.html"
 
 - **Legend**: the line under the source lists the conditions, colored green when covered, red when missing, and dimmed when infeasible.
-- **`#k` rows**: inputs that were tested, with the tests that ran them.
+- **`#k` rows**: inputs that were tested, with the tests that ran them. With Catch2 or GoogleTest (Clang), each test is shown as `<case> (<file>:<line>)`. See [the overheat example](../getting-started/why-mcdc.md#step-3-fix-the-code).
 - **`+ Cx` rows**: tests to add, labeled with the condition each one covers. With color, the target cell is bold red. `pairs with #1` / `pairs with + C2`
   names the other half of the pair. When one suggested test covers several conditions, it's labeled `+ C2, C3` and its pairs are listed as `C2 ↔ #1, C3 ↔ #2`.
 - **Values**: `T` is shown in cyan, `F` in magenta, and `-` (not evaluated) dimmed.
@@ -37,10 +37,16 @@ It follows the system's light or dark theme.
 
 ### File pages
 
-The full source, with decisions highlighted and conditions underlined in their status color. Each decision opens a card with these sections:
+The full source, with decisions highlighted and conditions underlined in their status color. Each decision has a card, collapsed by default; click a card to open it. The **Expand all / Collapse all** button above the source opens or closes every card. It needs JavaScript and is hidden without it. A card contains these sections:
 
 ![HTML file page](../assets/html-file-light.png){ .condor-shot .condor-light }
 ![HTML file page](../assets/html-file-dark.png){ .condor-shot .condor-dark }
+
+With Catch2 or GoogleTest (Clang), test case names are underlined with dots. Hover over one, or focus it with the keyboard, to see its
+`file:line` and its code:
+
+![Test case popup](../assets/test-case-hover-light.png){ .condor-shot .condor-light }
+![Test case popup](../assets/test-case-hover-dark.png){ .condor-shot .condor-dark }
 
 If you host reports next to your docs or a CI dashboard, add a back link:
 
@@ -85,6 +91,7 @@ A dashed red arc is a branch your tests never take.
 | `passed` | bool | Whether the threshold is met and there are no errors |
 | `totals` | object | `decisions`, `decisions_covered`, `conditions`, `conditions_covered`, `conditions_infeasible`, `suppressed`, `percent` |
 | `diagnostics` | array | `{level: error\|warning\|info, code, message, hint?, target?}`. See [Diagnostics](../reference/diagnostics.md) |
+| `test_cases` | object | Keyed by test id (`"<test> › <case>"`) → `{test, case, file, line}`. `file` is relative to `source_dir`. Present only when test cases were run separately (Clang + Catch2/GoogleTest) |
 | `files` | array | `{path, totals, decisions[]}` |
 
 ### Decision
@@ -98,9 +105,9 @@ A dashed red arc is a branch your tests never take.
 | `suppressed_reason` | Reason from `condor-ignore`, or null |
 | `conditions[]` | `{id: "C1", text, line, col, covered, infeasible}` |
 | `min_tests` | Minimum number of tests that MC/DC needs (N+1) |
-| `tested_vectors[]` | `{values: {C1: true, C2: null, ...}, result, tests[]}`. `null` means the condition wasn't evaluated |
+| `tested_vectors[]` | `{values: {C1: true, C2: null, ...}, result, tests[]}`. `null` means the condition wasn't evaluated. `tests` holds test ids |
 | `vectors_known` | `false` with GCC (no vectors available) |
-| `reached_by[]` | Tests that executed this decision |
+| `reached_by[]` | Tests that executed this decision (test ids, see `test_cases`) |
 | `gaps[]` | See below |
 | `suggested_tests[]` | `{values, expect, covers: ["C1", ...]}`: a small set of new tests that closes all gaps |
 | `infeasible[]` | `{condition, reason}` |
