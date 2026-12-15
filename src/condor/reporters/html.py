@@ -90,7 +90,7 @@ def _diags(report):
     return "".join(
         _t("diagnostic", level=d.level, code=e(d.code), message=_inline_code(d.message),
            items=_diag_items(d),
-           hint=_t("diagnostic_hint", hint=_inline_code(d.hint)) if d.hint else "")
+           hint=_t("diagnostic_hint", hint=e(d.hint)) if d.hint else "")
         for d in report.diagnostics)
 
 

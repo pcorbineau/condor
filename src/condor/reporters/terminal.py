@@ -196,7 +196,7 @@ def render(report, stream=None, color: bool | None = None, include_all: bool = F
             for code, loc in x.items or []:
                 out.append(f"    - {st.cyan(code)}" + (f"  {st.dim(loc)}" if loc else ""))
             if x.hint:
-                out.append(st.dim("    hint: ") + _inline_code(x.hint, st.dim, st))
+                out.append(st.dim(f"    hint: {x.hint}"))
 
     for f in report.files:
         for r in f.results:
