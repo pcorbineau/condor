@@ -1,0 +1,50 @@
+<div class="condor-term" markdown="0">
+<div class="condor-term__bar"><span></span><span></span><span></span><em>terminal</em></div>
+<pre class="condor-term__body"><span class="t-prompt">$</span> <span class="t-cmd">cmake --build build --target condor</span>
+<span class="t-b">condor - MC/DC report (Clang 22.1.2)</span>
+
+<span class="t-b">src/unused1.cpp:2:47</span>  <span class="t-red">not reached</span>  0/3 conditions
+  <span class="t-d">    2 |</span> bool unused1(bool a, bool b, bool c) { return <span class="t-b"><span class="t-red">a</span></span> || (<span class="t-b"><span class="t-red">b</span></span> &amp;&amp; <span class="t-b"><span class="t-red">c</span></span>); }
+          <span class="t-red">C1 a</span>   <span class="t-red">C2 b</span>   <span class="t-red">C3 c</span>
+
+<span class="t-d">          C1  C2  C3  outcome</span>
+    <span class="t-red">+ C1</span>  <span class="t-b"><span class="t-red">F</span></span>   <span class="t-magenta">F</span>   <span class="t-d">-</span>   false    <span class="t-d">pairs with T - -</span>
+    <span class="t-red">+ C2</span>  <span class="t-magenta">F</span>   <span class="t-b"><span class="t-red">T</span></span>   <span class="t-cyan">T</span>   true     <span class="t-d">pairs with + C1</span>
+    <span class="t-red">+ C3</span>  <span class="t-magenta">F</span>   <span class="t-cyan">T</span>   <span class="t-b"><span class="t-red">F</span></span>   false    <span class="t-d">pairs with + C2</span>
+<span class="t-d">    0 tested, MC/DC needs at least 4</span>
+
+<span class="t-b">src/unused2.cpp:2:34</span>  <span class="t-red">not reached</span>  0/2 conditions
+  <span class="t-d">    2 |</span> bool unused2(int x, int y) { if (<span class="t-b"><span class="t-red">x &gt; 0</span></span> &amp;&amp; <span class="t-b"><span class="t-red">y &gt; 0</span></span>) return true; return x &lt; -5 || y &lt; -5; }
+          <span class="t-red">C1 x &gt; 0</span>   <span class="t-red">C2 y &gt; 0</span>
+
+<span class="t-d">          C1  C2  outcome</span>
+    <span class="t-red">+ C1</span>  <span class="t-b"><span class="t-red">T</span></span>   <span class="t-cyan">T</span>   true     <span class="t-d">pairs with F -</span>
+    <span class="t-red">+ C2</span>  <span class="t-cyan">T</span>   <span class="t-b"><span class="t-red">F</span></span>   false    <span class="t-d">pairs with + C1</span>
+<span class="t-d">    0 tested, MC/DC needs at least 3</span>
+
+<span class="t-b">src/unused2.cpp:2:70</span>  <span class="t-red">not reached</span>  0/2 conditions
+  <span class="t-d">    2 |</span> bool unused2(int x, int y) { if (x &gt; 0 &amp;&amp; y &gt; 0) return true; return <span class="t-b"><span class="t-red">x &lt; -5</span></span> || <span class="t-b"><span class="t-red">y &lt; -5</span></span>; }
+          <span class="t-red">C1 x &lt; -5</span>   <span class="t-red">C2 y &lt; -5</span>
+
+<span class="t-d">          C1  C2  outcome</span>
+    <span class="t-red">+ C1</span>  <span class="t-b"><span class="t-red">F</span></span>   <span class="t-magenta">F</span>   false    <span class="t-d">pairs with T -</span>
+    <span class="t-red">+ C2</span>  <span class="t-magenta">F</span>   <span class="t-b"><span class="t-red">T</span></span>   true     <span class="t-d">pairs with + C1</span>
+<span class="t-d">    0 tested, MC/DC needs at least 3</span>
+
+<span class="t-b">src/used.cpp:2:36</span>  <span class="t-yellow">partial</span>  0/2 conditions
+  <span class="t-d">    2 |</span> bool used(bool a, bool b) { return <span class="t-b"><span class="t-red">a</span></span> &amp;&amp; <span class="t-b"><span class="t-red">b</span></span>; }
+          <span class="t-red">C1 a</span>   <span class="t-red">C2 b</span>
+
+<span class="t-d">          C1  C2  outcome</span>
+    <span class="t-d">#1  </span>  <span class="t-cyan">T</span>   <span class="t-cyan">T</span>   true     <span class="t-d">test_big</span>
+    <span class="t-red">+ C1</span>  <span class="t-b"><span class="t-red">F</span></span>   <span class="t-d">-</span>   false    <span class="t-d">pairs with #1</span>
+    <span class="t-red">+ C2</span>  <span class="t-cyan">T</span>   <span class="t-b"><span class="t-red">F</span></span>   false    <span class="t-d">pairs with #1</span>
+<span class="t-d">    1 tested, MC/DC needs at least 3</span>
+
+<span class="t-b">File             Decisions  Conditions    MC/DC</span>
+src/unused1.cpp        0/1         0/3    0.00%
+src/unused2.cpp        0/2         0/4    0.00%
+src/used.cpp           0/1         0/2    0.00%
+<span class="t-b">TOTAL                  0/4         0/9    0.00%</span>
+<span class="t-red">FAIL: 0.00% (threshold 100%)</span></pre>
+</div>
