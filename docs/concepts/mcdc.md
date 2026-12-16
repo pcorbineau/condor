@@ -69,7 +69,7 @@ function inputs. Choosing argument values that produce those condition values is
 
 Some conditions can never change the outcome on their own:
 
-- **Coupled conditions**: the same expression appears twice, as in `x && y && x`, so they can't be varied independently.
+- **Coupled conditions**: the same expression appears twice, as in `x && y && x` (whitespace ignored), so they can't be varied independently. Conditions with calls, `++`, `--` or assignments are never treated as coupled.
 - **Masked by structure**: the shape of the expression means the condition never decides the result.
 
 Condor leaves these out of the percentage and lists each one with the reason (shown dimmed in the terminal and in the `infeasible[]` list in JSON).
