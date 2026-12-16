@@ -13,7 +13,16 @@
     },
     "generated_at": {"type": "string"},
     "backend": {"enum": ["clang", "gcc", ""]},
-    "compiler": {"type": "object"},
+    "compiler": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "version": {"type": "string"},
+        "path": {"type": "string"},
+        "compile_flags": {"description": "Instrumentation flags added to compile commands.", "type": "array", "items": {"type": "string"}},
+        "link_flags": {"description": "Instrumentation flags added to link commands.", "type": "array", "items": {"type": "string"}}
+      }
+    },
     "source_dir": {"type": "string"},
     "threshold": {"type": "number"},
     "passed": {"type": "boolean"},

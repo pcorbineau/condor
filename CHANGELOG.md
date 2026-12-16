@@ -2,6 +2,13 @@
 
 All notable changes to condor are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- The JSON report records the instrumentation flags in `compiler.compile_flags` and `compiler.link_flags`.
+- CI covers Clang 18–22 and GCC 14–15 on Linux.
+
 ## 0.3.0
 
 ### Added
