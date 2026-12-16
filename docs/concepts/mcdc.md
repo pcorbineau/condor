@@ -18,7 +18,8 @@ Test vector
 
 Independence pair
 :   Two executed vectors with different outcomes, where the condition differs and every other condition is
-    either equal in both or not evaluated in one of them. This is the "unique-cause with masking" definition used by LLVM.
+    either equal in both or not evaluated in one of them. This is unique-cause MC/DC with short-circuit, as defined by LLVM.
+    See [Which MC/DC definition](#which-mcdc-definition).
     A condition is **covered** once such a pair exists.
 
 Coverage %
@@ -40,6 +41,20 @@ A minimal test set:
 - **C1 `a`**: vectors 1 and 2. `b` and `c` aren't evaluated in vector 2, so they don't count against the pair.
 - **C2 `b`**: vectors 1 and 3. `c` isn't evaluated in vector 1.
 - **C3 `c`**: vectors 3 and 4.
+
+## Which MC/DC definition
+
+Condor uses LLVM's **unique-cause MC/DC with short-circuit**: in a pair, only the condition under test may change;
+the others must be equal or not evaluated.
+
+DO-178C also accepts **masking MC/DC**, where other conditions may change if their effect on the outcome is masked.
+Every unique-cause pair is also a masking pair, so Condor is conservative: a condition it reports as covered is covered
+under masking MC/DC too, but it may report gaps that masking MC/DC would accept.
+
+## Suggested tests
+
+Suggestions are **logical condition vectors** (`T`/`F`/`-` per condition plus the expected outcome), not concrete
+function inputs. Choosing argument values that produce those condition values is up to you.
 
 ## Decision statuses
 

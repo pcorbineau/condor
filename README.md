@@ -3,7 +3,7 @@
 **CON**dition **D**ecisi**O**n **R**eporter: MC/DC-driven development for C/C++ with CMake.
 
 Condor runs your tests with compiler MC/DC instrumentation and tells you exactly
-which test cases are missing, with the inputs and the expected outcome.
+which test cases are missing, as the condition values and expected outcome.
 Reports come as terminal output, HTML, or JSON (for CI and AI agents).
 
 <picture>
