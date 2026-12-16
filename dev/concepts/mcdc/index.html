@@ -1481,7 +1481,7 @@ function inputs. Choosing argument values that produce those condition values is
 <h2 id="infeasible-conditions">Infeasible conditions<a class="headerlink" href="#infeasible-conditions" title="Permanent link">&para;</a></h2>
 <p>Some conditions can never change the outcome on their own:</p>
 <ul>
-<li><strong>Coupled conditions</strong>: the same expression appears twice, as in <code>x &amp;&amp; y &amp;&amp; x</code>, so they can't be varied independently.</li>
+<li><strong>Coupled conditions</strong>: the same expression appears twice, as in <code>x &amp;&amp; y &amp;&amp; x</code> (whitespace ignored), so they can't be varied independently. Conditions with calls, <code>++</code>, <code>--</code> or assignments are never treated as coupled.</li>
 <li><strong>Masked by structure</strong>: the shape of the expression means the condition never decides the result.</li>
 </ul>
 <p>Condor leaves these out of the percentage and lists each one with the reason (shown dimmed in the terminal and in the <code>infeasible[]</code> list in JSON).
