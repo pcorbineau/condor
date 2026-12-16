@@ -1,7 +1,7 @@
 """MC/DC analysis: independence pairs, gaps and suggested test vectors.
 
-Independence pairs follow LLVM's definition (unique-cause + masking with
-short-circuit): two executed vectors form a pair for condition i when both
+Independence pairs follow LLVM's definition (unique-cause with
+short-circuit, not masking): two executed vectors form a pair for condition i when both
 evaluated i with different values, the decision outcomes differ, and every
 other condition is either equal or not evaluated in one of them.
 """
