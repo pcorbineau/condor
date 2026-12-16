@@ -988,6 +988,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#which-mcdc-definition" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which MC/DC definition
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#suggested-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Suggested tests
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#decision-statuses" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1219,6 +1241,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#which-mcdc-definition" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which MC/DC definition
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#suggested-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Suggested tests
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#decision-statuses" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1343,7 +1387,8 @@ With <code>DECISIONS all</code>, a single condition such as <code>if (a)</code> 
 evaluated because of short-circuiting, for example <code>b</code> and <code>c</code> when <code>a</code> is false.</dd>
 <dt>Independence pair</dt>
 <dd>Two executed vectors with different outcomes, where the condition differs and every other condition is
-either equal in both or not evaluated in one of them. This is the "unique-cause with masking" definition used by LLVM.
+either equal in both or not evaluated in one of them. This is unique-cause MC/DC with short-circuit, as defined by LLVM.
+See <a href="#which-mcdc-definition">Which MC/DC definition</a>.
 A condition is <strong>covered</strong> once such a pair exists.</dd>
 <dt>Coverage %</dt>
 <dd>Covered conditions divided by measurable conditions. Infeasible and suppressed conditions aren't counted.</dd>
@@ -1397,6 +1442,15 @@ A condition is <strong>covered</strong> once such a pair exists.</dd>
 <li><strong>C2 <code>b</code></strong>: vectors 1 and 3. <code>c</code> isn't evaluated in vector 1.</li>
 <li><strong>C3 <code>c</code></strong>: vectors 3 and 4.</li>
 </ul>
+<h2 id="which-mcdc-definition">Which MC/DC definition<a class="headerlink" href="#which-mcdc-definition" title="Permanent link">&para;</a></h2>
+<p>Condor uses LLVM's <strong>unique-cause MC/DC with short-circuit</strong>: in a pair, only the condition under test may change;
+the others must be equal or not evaluated.</p>
+<p>DO-178C also accepts <strong>masking MC/DC</strong>, where other conditions may change if their effect on the outcome is masked.
+Every unique-cause pair is also a masking pair, so Condor is conservative: a condition it reports as covered is covered
+under masking MC/DC too, but it may report gaps that masking MC/DC would accept.</p>
+<h2 id="suggested-tests">Suggested tests<a class="headerlink" href="#suggested-tests" title="Permanent link">&para;</a></h2>
+<p>Suggestions are <strong>logical condition vectors</strong> (<code>T</code>/<code>F</code>/<code>-</code> per condition plus the expected outcome), not concrete
+function inputs. Choosing argument values that produce those condition values is up to you.</p>
 <h2 id="decision-statuses">Decision statuses<a class="headerlink" href="#decision-statuses" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
