@@ -91,6 +91,31 @@ class AnalysisTest(unittest.TestCase):
         self.assertIn(1, r.infeasible)
         self.assertEqual(r.status, "covered")
 
+    def test_coupling_key(self):
+        self.assertEqual(analysis.coupling_key("x>0"), analysis.coupling_key("x  > 0"))
+        self.assertNotEqual(analysis.coupling_key("x >= 0"), analysis.coupling_key("x > 0"))
+        for t in ("f(x) > 0", "x++ > 0", "--x", "(x = y)", "x += 1"):
+            self.assertIsNone(analysis.coupling_key(t), t)
+        self.assertIsNotNone(analysis.coupling_key("(x == y) && !z"))
+
+    def test_coupled_whitespace_and_suggestions(self):
+        d = coupled_decision()
+        d.conditions[1].text = "x>0"
+        d.add_vector((False, None), False, "t")
+        r = analysis.analyze(d)
+        self.assertIn(1, r.infeasible)
+        self.assertTrue(r.suggestions)
+        for s in r.suggestions:
+            self.assertNotIn(s.values, [(True, False), (False, True)])
+
+    def test_side_effect_not_coupled(self):
+        d = coupled_decision()
+        for c in d.conditions:
+            c.text = "f(x)"
+        d.add_vector((True, True), True, "t")
+        d.add_vector((False, None), False, "t")
+        self.assertNotIn(1, analysis.analyze(d).infeasible)
+
     def test_reports_render(self):
         d = three_decision()
         d.add_vector((True, False, False), False, "t1")

@@ -8,6 +8,7 @@ other condition is either equal or not evaluated in one of them.
 
 from __future__ import annotations
 
+import re
 import subprocess
 from collections import defaultdict
 
@@ -29,6 +30,19 @@ def _pair_ok(u, ru, v, rv, i):
     return ru is not None and rv is not None and ru != rv and is_pair(u, v, i)
 
 
+_TOKEN = re.compile(r"\s*(\w+|<<=|>>=|->|\+\+|--|[-+*/%&|^!=<>]=|&&|\|\||<<|>>|\S)")
+_ASSIGN = {"=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "++", "--"}
+
+
+def coupling_key(text: str):
+    """Whitespace-insensitive token key, or None if the condition may have side effects."""
+    toks = _TOKEN.findall(text)
+    for a, b in zip(toks, toks[1:] + [""]):
+        if a in _ASSIGN or (b == "(" and (a[0].isalnum() or a[0] == "_")):
+            return None
+    return " ".join(toks)
+
+
 def build_expr(d: Decision):
     spans = getattr(d, "cond_spans", None)
     if not spans:
@@ -46,7 +60,17 @@ def build_expr(d: Decision):
 def analyze(d: Decision) -> DecisionResult:
     n = len(d.conditions)
     ex = build_expr(d)
+    groups = defaultdict(list)
+    for c in d.conditions:
+        if not c.text.startswith("C") or not c.text[1:].isdigit():
+            key = coupling_key(c.text)
+            if key:
+                groups[key].append(c.index)
+    groups = [g for g in groups.values() if len(g) > 1]
     feasible = ex.feasible_vectors() if ex else {}
+    # Coupled conditions always take the same value; other vectors are unsatisfiable.
+    feasible = {v: r for v, r in feasible.items()
+                if all(len({v[i] for i in g} - {None}) <= 1 for g in groups)}
 
     executed = {v: r for v, (r, _t) in d.vectors.items()}
     if d.has_vectors:
@@ -57,16 +81,11 @@ def analyze(d: Decision) -> DecisionResult:
         covered = list(d.backend_covered or [False] * n)
 
     infeasible = {}
-    texts = defaultdict(list)
-    for c in d.conditions:
-        if not c.text.startswith("C") or not c.text[1:].isdigit():
-            texts[c.text].append(c.index)
-    for idxs in texts.values():
-        if len(idxs) > 1:
-            for i in idxs[1:]:
-                if not covered[i]:
-                    infeasible[i] = (f"Same expression as {d.conditions[idxs[0]].id}; "
-                                     "the two cannot be varied independently (coupled).")
+    for idxs in groups:
+        for i in idxs[1:]:
+            if not covered[i]:
+                infeasible[i] = (f"Same expression as {d.conditions[idxs[0]].id}; "
+                                 "the two cannot be varied independently (coupled).")
     if feasible:
         for i in range(n):
             if covered[i] or i in infeasible:
