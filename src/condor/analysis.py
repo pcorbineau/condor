@@ -1,13 +1,14 @@
 """MC/DC analysis: independence pairs, gaps and suggested test vectors.
 
-Independence pairs follow LLVM's definition (unique-cause + masking with
-short-circuit): two executed vectors form a pair for condition i when both
+Independence pairs follow LLVM's definition (unique-cause with
+short-circuit, not masking): two executed vectors form a pair for condition i when both
 evaluated i with different values, the decision outcomes differ, and every
 other condition is either equal or not evaluated in one of them.
 """
 
 from __future__ import annotations
 
+import re
 import subprocess
 from collections import defaultdict
 
@@ -29,7 +30,24 @@ def _pair_ok(u, ru, v, rv, i):
     return ru is not None and rv is not None and ru != rv and is_pair(u, v, i)
 
 
+FEASIBLE_LIMIT = 14
+
+
+_TOKEN = re.compile(r"\s*(\w+|<<=|>>=|->|\+\+|--|[-+*/%&|^!=<>]=|&&|\|\||<<|>>|\S)")
+_ASSIGN = {"=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "++", "--"}
+
+
+def coupling_key(text: str):
+    """Whitespace-insensitive token key, or None if the condition may have side effects."""
+    toks = _TOKEN.findall(text)
+    for a, b in zip(toks, toks[1:] + [""]):
+        if a in _ASSIGN or (b == "(" and (a[0].isalnum() or a[0] == "_")):
+            return None
+    return " ".join(toks)
+
+
 def build_expr(d: Decision):
+    d.expr_unavailable = None
     spans = getattr(d, "cond_spans", None)
     if not spans:
         return None
@@ -40,13 +58,26 @@ def build_expr(d: Decision):
     try:
         return expr_mod.parse(raw, offs)
     except expr_mod.ParseError:
+        d.expr_unavailable = "unsupported"
         return None
 
 
 def analyze(d: Decision) -> DecisionResult:
     n = len(d.conditions)
     ex = build_expr(d)
-    feasible = ex.feasible_vectors() if ex else {}
+    groups = defaultdict(list)
+    for c in d.conditions:
+        if not c.text.startswith("C") or not c.text[1:].isdigit():
+            key = coupling_key(c.text)
+            if key:
+                groups[key].append(c.index)
+    groups = [g for g in groups.values() if len(g) > 1]
+    feasible = ex.feasible_vectors(FEASIBLE_LIMIT) if ex else {}
+    if ex and not feasible:
+        d.expr_unavailable = "too_many"
+    # Coupled conditions always take the same value; other vectors are unsatisfiable.
+    feasible = {v: r for v, r in feasible.items()
+                if all(len({v[i] for i in g} - {None}) <= 1 for g in groups)}
 
     executed = {v: r for v, (r, _t) in d.vectors.items()}
     if d.has_vectors:
@@ -57,16 +88,12 @@ def analyze(d: Decision) -> DecisionResult:
         covered = list(d.backend_covered or [False] * n)
 
     infeasible = {}
-    texts = defaultdict(list)
-    for c in d.conditions:
-        if not c.text.startswith("C") or not c.text[1:].isdigit():
-            texts[c.text].append(c.index)
-    for idxs in texts.values():
-        if len(idxs) > 1:
-            for i in idxs[1:]:
-                if not covered[i]:
-                    infeasible[i] = (f"Same expression as {d.conditions[idxs[0]].id}; "
-                                     "the two cannot be varied independently (coupled).")
+    for idxs in groups:
+        for i in idxs[1:]:
+            if not covered[i]:
+                infeasible[i] = (f"Same expression as {d.conditions[idxs[0]].id}; "
+                                 "the two cannot be varied independently (coupled).")
+    # Reachable only through coupling: distinct atoms of a &&/||/! formula always have a pair.
     if feasible:
         for i in range(n):
             if covered[i] or i in infeasible:
@@ -276,6 +303,29 @@ def untested_files(m, decisions, used, changes=None):
     return out
 
 
+def _expr_diagnostics(m, by_file, diags):
+    """Warn about decisions with gaps whose suggestions lack expected outcomes."""
+    found = defaultdict(list)
+    for results in by_file.values():
+        for r in results:
+            d = r.decision
+            reason = getattr(d, "expr_unavailable", None)
+            if reason and r.gaps and d.suppressed is None:
+                found[reason].append((d.id, None))
+    if found["too_many"]:
+        diags.warning(dg.EXPR_TOO_MANY_CONDITIONS,
+                      f"{len(found['too_many'])} decision(s) have more than {FEASIBLE_LIMIT} "
+                      "conditions; gap suggestions have no expected outcome:",
+                      items=found["too_many"],
+                      hint="Split the decision into smaller ones (e.g. named bool sub-expressions).")
+    if found["unsupported"]:
+        diags.warning(dg.EXPR_UNSUPPORTED,
+                      f"{len(found['unsupported'])} decision(s) use syntax other than &&, ||, ! "
+                      "(ternary, cast, macro...); gap suggestions have no expected outcome:",
+                      items=found["unsupported"],
+                      hint="Move the extra syntax into a named bool or a condition-level helper.")
+
+
 def build_report(m, decisions, diags, threshold, test_cases=None, untested=None,
                  templates=None) -> Report:
     by_file = defaultdict(list)
@@ -309,6 +359,7 @@ def build_report(m, decisions, diags, threshold, test_cases=None, untested=None,
         t.templates_uninstantiated = len(f.uninstantiated)
         totals.templates_uninstantiated += t.templates_uninstantiated
         files.append(f)
+    _expr_diagnostics(m, by_file, diags)
     if untested:
         names = sorted(untested)
         diags.warning(dg.UNTESTED_FILE,

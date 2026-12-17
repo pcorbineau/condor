@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from condor import analysis
@@ -32,6 +33,18 @@ def coupled_decision():
     conds = [Condition(0, "x > 0", line, s1), Condition(1, "x > 0", line, s2)]
     d = Decision("decisions.c", str(FIXTURE), line, s1 - 1, line, s2 + 6, conds)
     d.cond_spans = [(line, s1, line, s1 + 5), (line, s2, line, s2 + 5)]
+    return d
+
+
+def cast_decision():
+    # `(int)a && b`: the cast is not part of the boolean model.
+    line = 14
+    text = FIXTURE.read_text().splitlines()[line - 1]
+    col = text.index("(int)a") + 1
+    a, b = col + 5, text.index("b;") + 1
+    conds = [Condition(0, "a", line, a), Condition(1, "b", line, b)]
+    d = Decision("decisions.c", str(FIXTURE), line, col, line, b + 1, conds)
+    d.cond_spans = [(line, a, line, a + 1), (line, b, line, b + 1)]
     return d
 
 
@@ -90,6 +103,97 @@ class AnalysisTest(unittest.TestCase):
         r = analysis.analyze(d)
         self.assertIn(1, r.infeasible)
         self.assertEqual(r.status, "covered")
+
+    def test_coupling_key(self):
+        self.assertEqual(analysis.coupling_key("x>0"), analysis.coupling_key("x  > 0"))
+        self.assertNotEqual(analysis.coupling_key("x >= 0"), analysis.coupling_key("x > 0"))
+        for t in ("f(x) > 0", "x++ > 0", "--x", "(x = y)", "x += 1"):
+            self.assertIsNone(analysis.coupling_key(t), t)
+        self.assertIsNotNone(analysis.coupling_key("(x == y) && !z"))
+
+    def test_coupled_whitespace_and_suggestions(self):
+        d = coupled_decision()
+        d.conditions[1].text = "x>0"
+        d.add_vector((False, None), False, "t")
+        r = analysis.analyze(d)
+        self.assertIn(1, r.infeasible)
+        self.assertTrue(r.suggestions)
+        for s in r.suggestions:
+            self.assertNotIn(s.values, [(True, False), (False, True)])
+
+    def test_side_effect_not_coupled(self):
+        d = coupled_decision()
+        for c in d.conditions:
+            c.text = "f(x)"
+        d.add_vector((True, True), True, "t")
+        d.add_vector((False, None), False, "t")
+        self.assertNotIn(1, analysis.analyze(d).infeasible)
+
+    def test_every_atom_has_a_pair(self):
+        # Without coupling, the "masked by structure" check never fires.
+        import itertools
+        from condor import expr as expr_mod
+
+        def shapes(n):
+            if n == 1:
+                yield "x"
+                yield "!x"
+                return
+            for k in range(1, n):
+                for l, r in itertools.product(list(shapes(k)), list(shapes(n - k))):
+                    for op in ("&&", "||"):
+                        yield f"({l} {op} {r})"
+                        yield f"!({l} {op} {r})"
+
+        for n in range(1, 5):
+            for shape in shapes(n):
+                text, spans = "", []
+                for ch in shape:
+                    if ch == "x":
+                        spans.append((len(text), len(text) + 1))
+                    text += ch
+                feasible = expr_mod.parse(text, spans).feasible_vectors()
+                for i in range(n):
+                    self.assertTrue(any(analysis._pair_ok(u, ru, v, rv, i)
+                                        for u, ru in feasible.items() for v, rv in feasible.items()),
+                                    (shape, i))
+
+    def test_coupling_masks_condition(self):
+        # `a || (b && a)`: with both `a` equal, `b` never flips the outcome.
+        from condor import expr as expr_mod
+        ex = expr_mod.parse("a || (b && a)", [(0, 1), (6, 7), (11, 12)])
+        d = Decision("x.c", "x.c", 1, 1, 1, 13,
+                     [Condition(0, "a", 1, 1), Condition(1, "b", 1, 7), Condition(2, "a", 1, 12)])
+        d.add_vector((True, None, None), True, "t")
+        with mock.patch.object(analysis, "build_expr", return_value=ex):
+            r = analysis.analyze(d)
+        self.assertIn("masked", r.infeasible[1])
+
+    def _expr_codes(self, d):
+        d.add_vector((False, None) + (None,) * (len(d.conditions) - 2), False, "t")
+        report = analysis.build_report(FakeManifest, [d], Diagnostics(), 100)
+        return {x.code: x for x in report.diagnostics}
+
+    def test_unsupported_syntax_diagnostic(self):
+        d = cast_decision()
+        self.assertIsNone(analysis.build_expr(d))
+        diag = self._expr_codes(d)["CONDOR_EXPR_UNSUPPORTED"]
+        self.assertEqual(diag.items, [(d.id, None)])
+        self.assertTrue(diag.hint)
+
+    def test_too_many_conditions_diagnostic(self):
+        old = analysis.FEASIBLE_LIMIT
+        analysis.FEASIBLE_LIMIT = 2
+        try:
+            codes = self._expr_codes(three_decision())
+        finally:
+            analysis.FEASIBLE_LIMIT = old
+        self.assertIn("CONDOR_EXPR_TOO_MANY_CONDITIONS", codes)
+        self.assertNotIn("CONDOR_EXPR_UNSUPPORTED", codes)
+
+    def test_no_expr_diagnostic_when_modelled(self):
+        codes = self._expr_codes(three_decision())
+        self.assertFalse({"CONDOR_EXPR_TOO_MANY_CONDITIONS", "CONDOR_EXPR_UNSUPPORTED"} & set(codes))
 
     def test_reports_render(self):
         d = three_decision()

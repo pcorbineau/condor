@@ -14,6 +14,8 @@ Diagnostics appear in the terminal banner as `[level] CODE: message` followed by
 | `CONDOR_TESTS_FAILED` | One or more tests failed | Fix the tests. Run with `-v` to see their output |
 | `CONDOR_SOURCE_MISSING` | A source file listed in the coverage data can't be read | Run Condor on the machine and checkout where you built the code |
 | `CONDOR_EXPR_UNPARSED` | Condor couldn't extract the text of a condition | This only affects how the report looks. Coverage is still correct |
+| `CONDOR_EXPR_TOO_MANY_CONDITIONS` | Warning: decisions with gaps have more than 14 conditions, so Condor can't model them; gap suggestions have no expected outcome | Split the decision into smaller ones, e.g. named `bool` sub-expressions |
+| `CONDOR_EXPR_UNSUPPORTED` | Warning: decisions with gaps contain syntax other than `&&`, `\|\|`, `!` and parentheses between conditions (ternary, cast, macro...); gap suggestions have no expected outcome | Move the extra syntax into a named `bool` or a helper so only `&&`, `\|\|`, `!` remain |
 | `CONDOR_SUPPRESSION_NO_REASON` | `condor-ignore` was used without a reason | Write `// condor-ignore: <reason>` |
 | `CONDOR_NO_TEST_CASES` | Info: the Catch2/GoogleTest test cases of a test couldn't be listed, so it's reported as a whole executable | Results are still correct; only per-test-case details are missing. Check that the test runs, or set `FRAMEWORK none` |
 | `CONDOR_NO_TEST_ATTRIBUTION` | Info: the GCC backend can't match coverage to individual tests, so the report has no "reached by" information | Use Clang if you need it. Otherwise you can ignore this diagnostic |
