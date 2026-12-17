@@ -1300,6 +1300,16 @@
 <td>This only affects how the report looks. Coverage is still correct</td>
 </tr>
 <tr>
+<td><code>CONDOR_EXPR_TOO_MANY_CONDITIONS</code></td>
+<td>Warning: decisions with gaps have more than 14 conditions, so Condor can't model them; gap suggestions have no expected outcome</td>
+<td>Split the decision into smaller ones, e.g. named <code>bool</code> sub-expressions</td>
+</tr>
+<tr>
+<td><code>CONDOR_EXPR_UNSUPPORTED</code></td>
+<td>Warning: decisions with gaps contain syntax other than <code>&amp;&amp;</code>, <code>\|\|</code>, <code>!</code> and parentheses between conditions (ternary, cast, macro...); gap suggestions have no expected outcome</td>
+<td>Move the extra syntax into a named <code>bool</code> or a helper so only <code>&amp;&amp;</code>, <code>\|\|</code>, <code>!</code> remain</td>
+</tr>
+<tr>
 <td><code>CONDOR_SUPPRESSION_NO_REASON</code></td>
 <td><code>condor-ignore</code> was used without a reason</td>
 <td>Write <code>// condor-ignore: &lt;reason&gt;</code></td>
