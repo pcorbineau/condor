@@ -8,3 +8,8 @@ int coupled(int x)
 {
     return (x > 0) && (x > 0);
 }
+
+int cast(int a, int b)
+{
+    return (int)a && b;
+}
