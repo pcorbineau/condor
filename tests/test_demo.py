@@ -38,6 +38,10 @@ class DemoTest(unittest.TestCase):
             report = json.loads((build / "condor" / "report" / "condor-report.json").read_text())
             self.assertFalse(report["passed"])
             self.assertEqual(report["totals"]["conditions"], 8)
+            comp = report["compiler"]
+            self.assertTrue(comp["version"])
+            self.assertTrue(comp["compile_flags"])
+            self.assertIsInstance(comp["link_flags"], list)
             return report
 
     def test_clang(self):

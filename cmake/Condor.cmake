@@ -363,6 +363,8 @@ function(condor_setup)
   set(J_TEMPLATES "${ARG_TEMPLATES}")
   _condor_json_list(J_EXCLUDE ${ARG_EXCLUDE})
   _condor_json_list(J_REPORTS ${ARG_REPORTS})
+  _condor_json_list(J_CFLAGS ${compile_flags_${lang0}})
+  _condor_json_list(J_LFLAGS ${link_flags})
   foreach(pair IN ITEMS
       "REASON|${reason_text}" "HINT|${hint_text}" "FAMILY|${family}"
       "LLVM_COV|${llvm_cov}" "LLVM_PROFDATA|${llvm_profdata}" "GCOV|${gcov}" "CLANG|${clang}"
@@ -375,7 +377,7 @@ function(condor_setup)
     string(SUBSTRING "${pair}" ${bar} -1 value)
     _condor_json_escape(J_${key} "${value}")
   endforeach()
-  foreach(key IN ITEMS SUPPORTED THRESHOLD DECISIONS TEMPLATES EXCLUDE REPORTS REASON HINT FAMILY LLVM_COV
+  foreach(key IN ITEMS SUPPORTED THRESHOLD DECISIONS TEMPLATES EXCLUDE REPORTS CFLAGS LFLAGS REASON HINT FAMILY LLVM_COV
                        LLVM_PROFDATA GCOV CLANG CID CVER CPATH SRC BIN CDIR CTEST)
     set_property(GLOBAL PROPERTY CONDOR_J_${key} "${J_${key}}")
   endforeach()
@@ -537,7 +539,7 @@ function(_condor_write_manifest)
   get_property(tests GLOBAL PROPERTY CONDOR_TESTS)
   get_property(targets GLOBAL PROPERTY CONDOR_TEST_TARGETS)
   get_property(instr GLOBAL PROPERTY CONDOR_INSTRUMENTED)
-  foreach(key IN ITEMS SUPPORTED THRESHOLD DECISIONS TEMPLATES EXCLUDE REPORTS REASON HINT FAMILY LLVM_COV
+  foreach(key IN ITEMS SUPPORTED THRESHOLD DECISIONS TEMPLATES EXCLUDE REPORTS CFLAGS LFLAGS REASON HINT FAMILY LLVM_COV
                        LLVM_PROFDATA GCOV CLANG CID CVER CPATH SRC BIN CDIR CTEST)
     get_property(J_${key} GLOBAL PROPERTY CONDOR_J_${key})
   endforeach()

@@ -100,7 +100,7 @@ A dashed red arc is a branch your tests never take.
 | `tool` | `{name, version}` | |
 | `generated_at` | string | Timestamp |
 | `backend` | `"clang"` \| `"gcc"` | |
-| `compiler` | `{id, version, path}` | |
+| `compiler` | `{id, version, path, compile_flags, link_flags}` | Instrumentation flags condor added |
 | `source_dir` | string | |
 | `threshold` | number | Required percentage |
 | `passed` | bool | Whether the threshold is met and there are no errors |
